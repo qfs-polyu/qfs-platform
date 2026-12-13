@@ -8,6 +8,7 @@ import {createClient} from '@/lib/supabase/browser';
 import type {Lesson, LessonStep} from '@/content/lessons';
 import {LESSONS_ZH} from '@/content/lessons-zh';
 import {LESSON_STEP_GUIDES} from '@/content/lesson-step-guides';
+import {RUN_TIMEOUT_MS} from './pyodide/pyodideClient';
 import {usePyodide} from './pyodide/usePyodide';
 
 /** Merge a step with its Chinese translation (falls back to English). */
@@ -149,7 +150,7 @@ function looksHardcoded(expected: string, code: string): boolean {
 export default function StepCourse({lesson}: {lesson: Lesson}) {
   const locale = useLocale();
   const t = useTranslations('lesson');
-  const {state, run} = usePyodide();
+  const {state, run, retry} = usePyodide();
   const [stepIndex, setStepIndex] = useState(0);
   const [codes, setCodes] = useState<string[]>(() =>
     lesson.steps.map((s, i) => localizeStep(lesson.n, s, i, locale).starter)
@@ -159,6 +160,8 @@ export default function StepCourse({lesson}: {lesson: Lesson}) {
   // re-seeds localized starter code without a cascading state effect.
   const [output, setOutput] = useState('');
   const [error, setError] = useState('');
+  // Set when the last run was stopped for running too long.
+  const [timedOut, setTimedOut] = useState(false);
   const [passed, setPassed] = useState(false);
   const [checked, setChecked] = useState(false);
   const [showHint, setShowHint] = useState(false);
@@ -256,6 +259,7 @@ export default function StepCourse({lesson}: {lesson: Lesson}) {
   const resetStepUi = () => {
     setOutput('');
     setError('');
+    setTimedOut(false);
     setChecked(false);
     setPassed(false);
     setHardcoded(false);
@@ -284,6 +288,7 @@ export default function StepCourse({lesson}: {lesson: Lesson}) {
     const result = await run(code);
     setOutput(result.stdout);
     setError(result.error ?? '');
+    setTimedOut(result.timedOut === true);
     setChecked(false);
     setPassed(false);
     setRunning(false);
@@ -493,6 +498,11 @@ export default function StepCourse({lesson}: {lesson: Lesson}) {
               {error}
             </pre>
           )}
+          {timedOut && (
+            <p className="border-t border-amber-100 bg-amber-50 px-4 py-2 text-xs leading-5 text-amber-800">
+              {t('timeoutHint', {seconds: RUN_TIMEOUT_MS / 1000})}
+            </p>
+          )}
         </div>
       </div>
 
@@ -557,7 +567,14 @@ export default function StepCourse({lesson}: {lesson: Lesson}) {
           </button>
         )}
         {showHint && step.hint && <span className="text-navy/70">💡 {step.hint}</span>}
-        {state === 'error' && <span className="text-red-600">{t('runtimeError')}</span>}
+        {state === 'error' && (
+          <span className="text-red-600">
+            {t('runtimeError')}{' '}
+            <button onClick={retry} className="underline underline-offset-2 hover:text-red-800">
+              {t('retryLoad')}
+            </button>
+          </span>
+        )}
       </div>
     </div>
   );

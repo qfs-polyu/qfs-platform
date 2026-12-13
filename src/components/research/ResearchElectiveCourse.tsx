@@ -8,6 +8,7 @@ import SupportCard from '../SupportCard';
 import QuizSaveNotice from '../trading/QuizSaveNotice';
 import {useQuizAttempt} from '../trading/useQuizAttempt';
 import {researchQuizIndex} from '@/content/quizzes';
+import {RUN_TIMEOUT_MS} from '../pyodide/pyodideClient';
 import {usePyodide} from '../pyodide/usePyodide';
 import type {LocalText, ResearchQuestion} from '@/content/research-math';
 import type {
@@ -222,9 +223,10 @@ type MomentumCodeStepProps = {
 
 function MomentumCodeStep({sectionId, step, code, locale, onCodeChange, onPassChange}: MomentumCodeStepProps) {
   const zh = locale === 'zh';
-  const {state, run} = usePyodide();
+  const {state, run, retry} = usePyodide();
   const [output, setOutput] = useState('');
   const [error, setError] = useState('');
+  const [timedOut, setTimedOut] = useState(false);
   const [running, setRunning] = useState(false);
   const [runChecked, setRunChecked] = useState(false);
   const [passed, setPassed] = useState(false);
@@ -237,6 +239,7 @@ function MomentumCodeStep({sectionId, step, code, locale, onCodeChange, onPassCh
     setRunChecked(false);
     setOutput('');
     setError('');
+    setTimedOut(false);
   };
 
   const runAndCheck = async () => {
@@ -252,6 +255,7 @@ function MomentumCodeStep({sectionId, step, code, locale, onCodeChange, onPassCh
       const ok = !result.error && outputsMatch(step.expected, result.stdout);
       setOutput(result.stdout);
       setError(result.error ?? '');
+      setTimedOut(result.timedOut === true);
       setPassed(ok);
       onPassChange(ok);
       setRunChecked(true);
@@ -291,6 +295,13 @@ function MomentumCodeStep({sectionId, step, code, locale, onCodeChange, onPassCh
             {state === 'loading' ? zh ? '正在加载 Python…' : 'Loading Python…' : output || (error ? '' : '—')}
           </pre>
           {error && <pre className="max-h-48 overflow-auto whitespace-pre-wrap border-t border-red-100 bg-red-50 p-3 font-mono text-xs text-red-700">{error}</pre>}
+          {timedOut && (
+            <p className="border-t border-amber-100 bg-amber-50 p-3 text-xs leading-5 text-amber-800">
+              {zh
+                ? `程序运行超过 ${RUN_TIMEOUT_MS / 1000} 秒后被终止，通常是循环停不下来。检查循环的退出条件，然后重新运行。`
+                : `The program was stopped after ${RUN_TIMEOUT_MS / 1000} seconds, usually because a loop never ends. Check the loop's exit condition and run again.`}
+            </p>
+          )}
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -314,7 +325,14 @@ function MomentumCodeStep({sectionId, step, code, locale, onCodeChange, onPassCh
           </span>
         )}
       </div>
-      {state === 'error' && <p role="alert" className="text-sm text-red-700">{zh ? 'Python 运行环境加载失败。请检查网络后刷新页面重试。' : 'The Python runtime could not load. Check your connection and refresh to retry.'}</p>}
+      {state === 'error' && (
+        <p role="alert" className="text-sm text-red-700">
+          {zh ? 'Python 运行环境加载失败。' : 'The Python runtime could not load.'}{' '}
+          <button type="button" onClick={retry} className="underline underline-offset-2 hover:text-red-900">
+            {zh ? '重试加载' : 'Retry loading'}
+          </button>
+        </p>
+      )}
       {showHint && <p className="rounded-md bg-amber-50 p-3 text-sm leading-6 text-amber-900"><MathText text={text(step.hint, locale)} /></p>}
       <details className="rounded-md border border-navy/10 bg-white px-4 py-3 text-sm">
         <summary className="min-h-6 cursor-pointer font-medium text-navy/70">{zh ? '参考解答（先自己尝试）' : 'Reference solution (try first)'}</summary>

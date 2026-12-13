@@ -85,7 +85,7 @@ function selectedText(question: QuizQuestion, raw: number | string | undefined, 
 export default function AssignmentCenter() {
   const locale = useLocale();
   const t = useTranslations('assignmentCenter');
-  const {state, run} = usePyodide();
+  const {state, run, retry} = usePyodide();
   const [view, setView] = useState<View>('practice');
   const [mistakeFilter, setMistakeFilter] = useState<MistakeFilter>('open');
   const [selectedId, setSelectedId] = useState(ASSIGNMENTS[0].id);
@@ -97,6 +97,8 @@ export default function AssignmentCenter() {
   const [results, setResults] = useState<{name: string; passed: boolean; expected: string; actual: string}[]>([]);
   const [judged, setJudged] = useState(false);
   const [running, setRunning] = useState(false);
+  // Set when the last judging stopped because a program ran for too long.
+  const [timedOut, setTimedOut] = useState(false);
   const [sessionFailures, setSessionFailures] = useState<Record<string, number>>({});
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [submissions, setSubmissions] = useState<Submission[]>([]);
@@ -243,6 +245,7 @@ export default function AssignmentCenter() {
     setRunning(true);
     setJudged(false);
     setResults([]);
+    setTimedOut(false);
     setSaveState('idle');
     const code = codes[selected.id];
     const nextResults: {name: string; passed: boolean; expected: string; actual: string}[] = [];
@@ -259,6 +262,11 @@ export default function AssignmentCenter() {
         actual,
       });
       setResults([...nextResults]);
+      if (response.timedOut) {
+        // The runtime was stopped; the remaining tests cannot tell the learner more.
+        setTimedOut(true);
+        break;
+      }
     }
 
     const passed = nextResults.every((result) => result.passed);
@@ -276,6 +284,7 @@ export default function AssignmentCenter() {
     setSelectedId(assignment.id);
     setResults([]);
     setJudged(false);
+    setTimedOut(false);
     setSaveState('idle');
   };
 
@@ -287,10 +296,11 @@ export default function AssignmentCenter() {
   };
 
   const editCode = (value: string) => {
-    setCodes((previous) => ({...previous, [selected.id]: value}));
-    setResults([]);
-    setJudged(false);
-    setSaveState('idle');
+      setCodes((previous) => ({...previous, [selected.id]: value}));
+      setResults([]);
+      setJudged(false);
+      setTimedOut(false);
+      setSaveState('idle');
   };
 
   const tabs: {id: View; label: string; count?: number}[] = [
@@ -382,7 +392,15 @@ export default function AssignmentCenter() {
               <span className="text-xs text-navy/45">{t('unlimitedRetries')}</span>
             </div>
             {state === 'loading' && <p className="mt-3 text-sm text-navy/55">{t('runtimeLoading')}</p>}
-            {state === 'error' && <p className="mt-3 text-sm text-red-600">{t('runtimeError')}</p>}
+            {state === 'error' && (
+              <p className="mt-3 text-sm text-red-600">
+                {t('runtimeError')}{' '}
+                <button type="button" onClick={retry} className="underline underline-offset-2 hover:text-red-800">
+                  {t('retryLoad')}
+                </button>
+              </p>
+            )}
+            {timedOut && <p className="mt-3 text-sm text-amber-800">{t('timedOut')}</p>}
 
             {(results.length > 0 || judged) && (
               <div className="mt-5 border-t border-navy/10 pt-5">
