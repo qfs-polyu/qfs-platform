@@ -7,12 +7,14 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "npm run test:lessons && npm run test:assignments && npm run test:research && npm run test:mistakes && npm run test:progress",
+    "test": "npm run test:lessons && npm run test:assignments && npm run test:research && npm run test:mistakes && npm run test:progress && npm run test:assessment && npm run test:pyodide",
     "test:lessons": "node scripts/audit-lessons.mjs",
     "test:assignments": "node scripts/audit-assignments.mjs",
     "test:research": "node scripts/audit-research.mjs && node scripts/audit-research-electives.mjs",
     "test:mistakes": "node scripts/audit-mistakes.mjs",
-    "test:progress": "node scripts/audit-progress.mjs"
+    "test:progress": "node scripts/audit-progress.mjs",
+    "test:assessment": "node scripts/audit-assessment.mjs",
+    "test:pyodide": "node scripts/audit-pyodide.mjs"
   },
   "dependencies": {
     "@codemirror/lang-python": "^6.2.1",

@@ -1,20 +1,27 @@
 # QFS Learning Platform
 
 PolyU Quantitative Finance Society (founding) — an interactive platform for
-learning quantitative finance from zero. This repository holds the **M0
-skeleton**: page architecture, bilingual UI, and placeholder content.
+learning quantitative finance from zero: reading markets, Python and pandas,
+and factor research. All code runs in the browser.
 
-Per the plan (v2.4 §4.6): **UI is bilingual (zh/en), learning content is
-English-only.**
+The **UI is bilingual (zh/en)**. Lesson explanations also carry Chinese
+translations (`src/content/lessons-zh.ts`) and the quizzes are bilingual; plan
+v2.4 §4.6 called for English-only content, so this is a deviation for the
+content leads to confirm.
 
 ## Structure
 
 ```
-src/app/[locale]/          Pages (home, learn/*, assignments, leaderboard)
-src/components/            Header, Footer, LanguageSwitcher
-src/content/curriculum.ts  Course structure (English) — single source of truth
+src/app/[locale]/          Pages: home, learn/*, assignments, leaderboard, me, auth, admin, assessment
+src/components/            Lesson runner, assignment center, trading and research views, progress
+src/components/pyodide/    Python runtime on the page; the worker itself is public/pyodide-worker.js
+src/content/               Lessons, quizzes, assignments, curriculum (single source of truth)
+src/lib/progress.ts        Level gates and track totals (pure functions)
 src/i18n/                  next-intl routing / request / navigation
 messages/zh.json en.json   UI strings (two languages)
+supabase/migrations/       Database changes, run in order in the Supabase SQL Editor
+scripts/audit-*.mjs        Content audits behind `npm test`
+.github/workflows/         Tests, lint and build; the backend keepalive check
 ```
 
 Information architecture (plan v2.4 §2.1):
@@ -35,13 +42,25 @@ npm run build      # production build
 npm run start      # serve the production build
 ```
 
-## Course content tests
+## Python runtime
+
+Learner code runs in a Web Worker (`public/pyodide-worker.js`) that loads
+Pyodide with numpy and pandas from a CDN. A program may run for 30 seconds; an
+endless loop is then stopped and the page stays responsive. When the runtime
+fails to load, the page offers a retry.
+
+## Tests
 
 ```bash
-npm test               # run every course-content, mistake-notebook and progress audit
-npm run test:lessons   # audit coding answers and worked examples
-npm run test:mistakes  # audit mistake derivation, mastery, and support thresholds
-npm run test:progress  # audit level gates, the unlock order, and track totals
+npm test                 # run every audit below
+npm run lint
+npm run test:lessons     # audit coding answers and worked examples
+npm run test:assignments # execute all five reference answers and every hidden test
+npm run test:research    # research answers, formulas and self-checks
+npm run test:mistakes    # audit mistake derivation, mastery, and support thresholds
+npm run test:progress    # audit level gates, the unlock order, and track totals
+npm run test:assessment  # audit placement scoring and where the start button leads
+npm run test:pyodide     # audit the runtime protocol, queue, timeouts and recovery
 ```
 
 The lesson audit loads the actual TypeScript course content, executes every
@@ -50,38 +69,59 @@ checks Chinese translations, example-note locations, and Chinese/English
 starter-code parity. A new step must have a corresponding entry in
 `scripts/audit_lessons.py`.
 
-The test runner requires Node.js plus Python 3 with NumPy and pandas installed.
-Set the `PYTHON` environment variable if the interpreter is not on `PATH`.
-GitHub Actions runs the audit on pushes to `main` and on pull requests.
+The lesson and assignment audits need Python 3 with NumPy and pandas. Set the
+`PYTHON` environment variable if the interpreter is not on `PATH`.
 
-## Assignment tests and saved records
+GitHub Actions runs the audits, the linter and a production build on pushes to
+`main` and on pull requests.
 
-```bash
-npm run test:assignments  # execute all five reference answers and every hidden test
-```
+## Database
 
-The assignment audit covers every parameter variant and mirrors the browser's
-isolated-namespace grader. It runs automatically as part of `npm test`.
+Run every file in `supabase/migrations/` in order in the Supabase SQL Editor:
 
-For signed-in submission history and the mistake notebook, run
-`supabase/migrations/0003_assignments_and_quizzes.sql` in the Supabase SQL Editor.
-This creates `assignment_submissions` and `quiz_attempts`, with authenticated
-users restricted by RLS to reading and inserting their own rows. Anonymous
-grading remains available without database writes.
+| File | Adds |
+|---|---|
+| `0001_lesson_progress.sql` | `lesson_progress`, one row per finished lesson |
+| `0002_admin.sql` | The admin-only functions behind `/admin` |
+| `0003_assignments_and_quizzes.sql` | `assignment_submissions` and `quiz_attempts` |
+| `0004_school_email.sql` | Sign-ups limited to PolyU email addresses, in the database |
 
-The notebook derives each question's failure count and latest mastery state
-from those append-only records; no extra migration is required. A later correct
-answer marks the question mastered, while a subsequent incorrect answer reopens
-it. Three failed attempts on an unresolved question expose the email support
-entry. Research quiz attempts are scoped to the active section so unanswered
-questions in other sections are not counted as mistakes.
+Signed-in users read and write their own rows only (row level security).
+Anonymous grading remains available without database writes.
+
+The mistake notebook derives each question's failure count and latest mastery
+state from those append-only records. A later correct answer marks the question
+mastered, while a subsequent incorrect answer reopens it. Three failed attempts
+on an unresolved question expose the email support entry. Research quiz
+attempts are scoped to the active section so unanswered questions in other
+sections are not counted as mistakes.
+
+To make an administrator: Authentication → Users → the member's account → set
+`app_metadata` to `{"role":"admin"}`. The member signs in again and opens
+`/admin`.
+
+## Operations
+
+- **Backend keepalive.** Supabase's free plan pauses a project after about a
+  week with little database activity. `backend-keepalive.yml` requests the
+  backend every six hours; a failed run means the backend is unreachable. It
+  also pushes an empty commit once the repository has been quiet for 45 days,
+  because GitHub otherwise switches scheduled workflows off after 60.
+- **A paused project** is restored from the Supabase dashboard: choose the
+  organization, open the paused project, click **Resume project**. Its data
+  and configuration come back with it.
+- **Commit author.** Vercel deploys only commits authored by a team member.
+  This repository commits as `QFS <qfs.polyu2026@gmail.com>`; keep that
+  identity.
 
 ## Milestones
 
-- **M0 (current)** — skeleton + bilingual UI, no content, no accounts
-- **M1 (2027 Spring)** — accounts, Pyodide lessons, auto-graded assignments,
-  admin dashboard, first content batch
-- **M2 / M3** — simulated trading & leaderboard / auto-grading & showcase
+- **M0 — done (November 2026).** Page architecture and bilingual UI.
+- **M1 — in progress.** Accounts, in-browser Python lessons, auto-graded
+  assignments, mistake notebook, admin dashboard and level gates on the
+  learning map, with the first content live. Still open: graded assignments
+  for lessons 6–8 and the first learner pilot.
+- **M2 / M3** — simulated trading & leaderboard / auto-grading & showcase.
 
 For education and research only. All trading is simulated on historical data;
 nothing here constitutes investment advice, and no returns are promised.

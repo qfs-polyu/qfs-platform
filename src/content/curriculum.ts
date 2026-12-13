@@ -1,7 +1,8 @@
 /**
  * Curriculum structure — single source of truth.
- * Per platform decision (plan v2.4 §4.6): learning CONTENT is English-only;
- * the UI chrome is bilingual (zh/en) via next-intl.
+ * The UI is bilingual (zh/en) via next-intl. Coding lessons are written in
+ * English with Chinese translations in lessons-zh.ts; Research courses and
+ * quizzes carry zh/en text inline.
  */
 
 export type Level = {
