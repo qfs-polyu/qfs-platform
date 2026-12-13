@@ -1,14 +1,50 @@
 'use client';
 
-import {useMemo, useState} from 'react';
+import {useState, useSyncExternalStore} from 'react';
 import {useTranslations} from 'next-intl';
 import {Link} from '@/i18n/navigation';
 import {
   PLACEMENT_STORAGE_KEY,
   QUESTIONS,
+  placementStart,
   scorePlacement,
   type PlacementResult,
 } from '@/content/assessment';
+
+/* The last result is kept in this browser only. React reads it as an external
+   store: the snapshot is cached per stored text, as useSyncExternalStore
+   requires, and the server render sees no history so hydration matches. */
+let lastRaw: string | null | undefined;
+let lastResult: PlacementResult | null = null;
+
+function parsePlacement(raw: string | null): PlacementResult | null {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as PlacementResult;
+  } catch {
+    return null;
+  }
+}
+
+function readPlacementHistory(): PlacementResult | null {
+  let raw: string | null = null;
+  try {
+    raw = window.localStorage.getItem(PLACEMENT_STORAGE_KEY);
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+  if (raw !== lastRaw) {
+    lastRaw = raw;
+    lastResult = parsePlacement(raw);
+  }
+  return lastResult;
+}
+
+const subscribeToPlacementHistory = (onChange: () => void) => {
+  window.addEventListener('storage', onChange);
+  return () => window.removeEventListener('storage', onChange);
+};
+const noPlacementHistory = () => null;
 
 export default function AssessmentPage() {
   const t = useTranslations('assessment');
@@ -16,17 +52,11 @@ export default function AssessmentPage() {
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [result, setResult] = useState<PlacementResult | null>(null);
-  const [history, setHistory] = useState<PlacementResult | null>(null);
-
-  useMemo(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      const raw = window.localStorage.getItem(PLACEMENT_STORAGE_KEY);
-      if (raw) setHistory(JSON.parse(raw) as PlacementResult);
-    } catch {
-      // ignore
-    }
-  }, []);
+  const history = useSyncExternalStore(
+    subscribeToPlacementHistory,
+    readPlacementHistory,
+    noPlacementHistory
+  );
 
   const question = QUESTIONS[index];
   const total = QUESTIONS.length;
@@ -94,6 +124,7 @@ export default function AssessmentPage() {
           : result.track === 'coding'
             ? 'Coding'
             : 'All';
+    const start = placementStart(result);
     return (
       <div className="mx-auto max-w-xl">
         <h1 className="text-2xl font-bold">{t('resultTitle')}</h1>
@@ -116,10 +147,10 @@ export default function AssessmentPage() {
         </div>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
-            href="/learn/code/1"
+            href={start.href}
             className="rounded-full bg-accent px-5 py-2 text-sm font-medium text-white hover:bg-accent/90"
           >
-            {t('goLesson1')} →
+            {t(start.labelKey)} →
           </Link>
           <Link
             href="/#learning-map"

@@ -162,6 +162,8 @@ export const QUESTIONS: Question[] = [
   }
 ];
 
+import {levelUnits} from './curriculum';
+
 export type PlacementResult = {
   level: 'L0' | 'L1' | 'L2' | 'L3';
   reasonKey: string;
@@ -203,4 +205,28 @@ export function scorePlacement(answers: Record<number, number>): PlacementResult
   }
 
   return {level, reasonKey, track, english, scores: {finance, programming, quant}};
+}
+
+export type PlacementStart = {href: string; labelKey: string};
+
+const START_LABEL: Record<PlacementResult['level'], string> = {
+  L0: 'startL0',
+  L1: 'startL1',
+  L2: 'startL2',
+  L3: 'startL3',
+};
+
+/** Whose first open unit the start button leads to. L2 has no lessons yet, so
+ *  its learners begin with the L0 market content. */
+const START_CONTENT: Record<PlacementResult['level'], PlacementResult['level']> = {
+  L0: 'L0',
+  L1: 'L1',
+  L2: 'L0',
+  L3: 'L3',
+};
+
+/** Target of the start button on the result page. */
+export function placementStart(result: Pick<PlacementResult, 'level'>): PlacementStart {
+  const first = levelUnits(START_CONTENT[result.level]).find((unit) => unit.live);
+  return {href: first?.href ?? '/learn', labelKey: START_LABEL[result.level]};
 }
