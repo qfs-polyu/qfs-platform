@@ -4,7 +4,8 @@
     "learn": "Learning",
     "assignments": "Assignments",
     "leaderboard": "Leaderboard",
-    "mine": "Profile"
+    "mine": "Profile",
+    "admin": "Admin"
   },
   "home": {
     "heroTag": "PolyU Quantitative Finance Society (founding)",

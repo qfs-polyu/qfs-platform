@@ -2,20 +2,18 @@
 
 import {useTranslations} from 'next-intl';
 import {Link, usePathname} from '@/i18n/navigation';
+import {navLinks} from '@/lib/nav';
+import {isAdmin} from '@/lib/session';
+import useSession from './useSession';
 import LanguageSwitcher from './LanguageSwitcher';
 import AuthButton from './AuthButton';
 
 export default function Header() {
   const t = useTranslations('nav');
   const pathname = usePathname();
-
-  const items = [
-    {href: '/', label: t('home')},
-    {href: '/learn', label: t('learn')},
-    {href: '/assignments', label: t('assignments')},
-    {href: '/leaderboard', label: t('leaderboard')},
-    {href: '/me', label: t('mine')}
-  ];
+  const {session, loading} = useSession();
+  // Administrators get a sixth link, to the dashboard.
+  const items = navLinks(isAdmin(session));
 
   return (
     <header className="sticky top-0 z-40 bg-navy text-white shadow-md">
@@ -42,13 +40,13 @@ export default function Header() {
                     : 'text-white/75 hover:bg-white/10 hover:text-white'
                 }`}
               >
-                {item.label}
+                {t(item.labelKey)}
               </Link>
             );
           })}
         </nav>
         <div className="ml-auto md:ml-3">
-          <AuthButton />
+          <AuthButton session={session} loading={loading} />
         </div>
         <div className="ml-1 md:ml-2">
           <LanguageSwitcher />

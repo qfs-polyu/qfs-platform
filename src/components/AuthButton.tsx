@@ -1,28 +1,20 @@
 'use client';
 
-import {useEffect, useState} from 'react';
+import type {Session} from '@supabase/supabase-js';
 import {useTranslations} from 'next-intl';
 import {Link} from '@/i18n/navigation';
 import {createClient} from '@/lib/supabase/browser';
 
-export default function AuthButton() {
+/** The header's account control. The header reads the session once and passes it down. */
+export default function AuthButton({
+  session,
+  loading
+}: {
+  session: Session | null;
+  loading: boolean;
+}) {
   const t = useTranslations('auth');
-  const [email, setEmail] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const supabase = createClient();
-    supabase.auth.getSession().then(({data}) => {
-      setEmail(data.session?.user?.email ?? null);
-      setLoading(false);
-    });
-    const {
-      data: {subscription}
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setEmail(session?.user?.email ?? null);
-    });
-    return () => subscription.unsubscribe();
-  }, []);
+  const email = session?.user?.email ?? null;
 
   const signOut = async () => {
     const supabase = createClient();

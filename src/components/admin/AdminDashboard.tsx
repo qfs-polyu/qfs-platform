@@ -4,6 +4,7 @@ import {useEffect, useMemo, useState} from 'react';
 import {useTranslations} from 'next-intl';
 import {Link} from '@/i18n/navigation';
 import {createClient} from '@/lib/supabase/browser';
+import {isAdmin} from '@/lib/session';
 import {TOTAL_LESSONS} from '@/content/lessons';
 
 type Overview = {
@@ -35,7 +36,7 @@ export default function AdminDashboard() {
           if (!cancelled) setState('anon');
           return;
         }
-        if (session.user.app_metadata?.role !== 'admin') {
+        if (!isAdmin(session)) {
           if (!cancelled) setState('forbidden');
           return;
         }
