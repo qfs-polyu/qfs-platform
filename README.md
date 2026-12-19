@@ -17,6 +17,7 @@ src/components/            Lesson runner, assignment center, trading and researc
 src/components/pyodide/    Python runtime on the page; the worker itself is public/pyodide-worker.js
 src/content/               Lessons, quizzes, assignments, curriculum (single source of truth)
 src/lib/progress.ts        Level gates and track totals (pure functions)
+src/lib/nav.ts session.ts  Header links and the administrator rule (pure functions)
 src/i18n/                  next-intl routing / request / navigation
 messages/zh.json en.json   UI strings (two languages)
 supabase/migrations/       Database changes, run in order in the Supabase SQL Editor
@@ -61,6 +62,7 @@ npm run test:mistakes    # audit mistake derivation, mastery, and support thresh
 npm run test:progress    # audit level gates, the unlock order, and track totals
 npm run test:assessment  # audit placement scoring and where the start button leads
 npm run test:pyodide     # audit the runtime protocol, queue, timeouts and recovery
+npm run test:nav         # audit who is an administrator and which header links appear
 ```
 
 The lesson audit loads the actual TypeScript course content, executes every
@@ -96,9 +98,19 @@ on an unresolved question expose the email support entry. Research quiz
 attempts are scoped to the active section so unanswered questions in other
 sections are not counted as mistakes.
 
-To make an administrator: Authentication → Users → the member's account → set
-`app_metadata` to `{"role":"admin"}`. The member signs in again and opens
-`/admin`.
+To make an administrator, run this in the Supabase SQL Editor with the member's
+address:
+
+```sql
+update auth.users
+set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb
+where lower(email) = 'member@connect.polyu.hk';
+```
+
+The member then signs out and in again: the **管理端 / Admin** link in the
+header and the page's own check read the role carried by the sign-in session.
+Take the role back with `set raw_app_meta_data = raw_app_meta_data - 'role'`
+on the same row.
 
 ## Operations
 
