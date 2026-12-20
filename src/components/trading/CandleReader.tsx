@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect, useRef, useState} from 'react';
-import {useTranslations} from 'next-intl';
+import {useLocale, useTranslations} from 'next-intl';
 import {
   createChart,
   CandlestickSeries,
@@ -14,6 +14,7 @@ import {
 } from 'lightweight-charts';
 import data from '@/data/candles_0700.json';
 import {CONCEPTS, QUIZ} from '@/content/candles-content';
+import {text} from '@/content/localText';
 import QuizSaveNotice from './QuizSaveNotice';
 import {useQuizAttempt} from './useQuizAttempt';
 
@@ -29,6 +30,7 @@ function ma20(upTo: number): number | null {
 
 export default function CandleReader() {
   const t = useTranslations('candles');
+  const locale = useLocale();
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const maSeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
@@ -133,7 +135,7 @@ export default function CandleReader() {
       <div className="rounded-xl border border-navy/10 bg-white p-3 shadow-sm">
         <div className="mb-2 flex items-center justify-between px-2">
           <span className="text-sm font-medium text-navy">
-            {data.symbol} · {data.name} · Daily
+            {data.symbol} · {t('stockName')} · {t('daily')}
           </span>
           <label className="flex cursor-pointer items-center gap-2 text-sm text-navy/70">
             <input
@@ -232,9 +234,9 @@ export default function CandleReader() {
               onClick={() => setOpenConcept(openConcept === c.key ? null : c.key)}
               className="rounded-xl border border-navy/10 bg-white p-4 text-left shadow-sm transition hover:border-accent/50"
             >
-              <span className="font-medium text-navy">{c.title}</span>
+              <span className="font-medium text-navy">{text(c.title, locale)}</span>
               {openConcept === c.key && (
-                <p className="mt-2 text-xs leading-relaxed text-navy/65">{c.desc}</p>
+                <p className="mt-2 text-xs leading-relaxed text-navy/65">{text(c.desc, locale)}</p>
               )}
               <span className="mt-1 block text-xs text-accent">
                 {openConcept === c.key ? '−' : '+'}
@@ -251,7 +253,7 @@ export default function CandleReader() {
           {QUIZ.map((q, qi) => (
             <div key={qi}>
               <p className="text-sm font-medium text-navy/85">
-                {qi + 1}. {q.q}
+                {qi + 1}. {text(q.q, locale)}
               </p>
               <div className="mt-2 space-y-1.5">
                 {q.options.map((opt, oi) => {
@@ -272,7 +274,7 @@ export default function CandleReader() {
                               : 'border-navy/10 text-navy/75 hover:border-accent/40'
                       }`}
                     >
-                      {opt}
+                      {text(opt, locale)}
                     </button>
                   );
                 })}
@@ -280,7 +282,7 @@ export default function CandleReader() {
               {quizChecked && (
                 <p className="mt-1.5 text-xs text-navy/55">
                   {quizPicks[qi] === q.answer ? `✓ ${t('quizCorrect')} ` : `${t('quizWrong')} `}
-                  {q.explain}
+                  {text(q.explain, locale)}
                 </p>
               )}
             </div>

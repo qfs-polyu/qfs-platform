@@ -1,6 +1,7 @@
 import {getTranslations, setRequestLocale} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
 import {TRADING_STAGES} from '@/content/curriculum';
+import {text} from '@/content/localText';
 import TrackProgressBar from '@/components/tracks/TrackProgressBar';
 
 export default async function TradingPage({
@@ -34,17 +35,17 @@ export default async function TradingPage({
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-semibold text-navy">{stage.title}</h2>
+                <h2 className="font-semibold text-navy">{text(stage.title, locale)}</h2>
                 <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent">
-                  {t('level')} {stage.level}
+                  {t('level')} {text(stage.level, locale)}
                 </span>
                 {stage.n === 5 && (
                   <span className="rounded-full bg-navy/5 px-2.5 py-0.5 text-xs text-navy/60">
-                    Extension
+                    {t('extensionTag')}
                   </span>
                 )}
               </div>
-              <p className="mt-1.5 text-sm text-navy/65">{stage.blurb}</p>
+              <p className="mt-1.5 text-sm text-navy/65">{text(stage.blurb, locale)}</p>
               {stage.n === 1 && (
                 <Link
                   href="/learn/trading/basics"

@@ -1,8 +1,9 @@
 'use client';
 
-import {useTranslations} from 'next-intl';
+import {useLocale, useTranslations} from 'next-intl';
 import {Link} from '@/i18n/navigation';
 import {LEVELS, levelUnits, type UnitRef} from '@/content/curriculum';
+import {text} from '@/content/localText';
 import {
   TRACK_COLOR,
   LevelStatusPill,
@@ -12,7 +13,12 @@ import {
 } from '@/components/progress/LevelStatus';
 import {useLearningProgress} from '@/components/progress/useLearningProgress';
 
-const KIND_LABEL: Record<UnitRef['kind'], string> = {stage: 'Stage', layer: 'Layer', lesson: 'Lesson'};
+/** Message key (namespace `learn`) naming each kind of unit. */
+const KIND_LABEL_KEY: Record<UnitRef['kind'], string> = {
+  stage: 'unitStage',
+  layer: 'unitLayer',
+  lesson: 'unitLesson',
+};
 
 /**
  * The L0–L5 learning map. Every level and unit stays open to read; a level
@@ -21,7 +27,9 @@ const KIND_LABEL: Record<UnitRef['kind'], string> = {stage: 'Stage', layer: 'Lay
  */
 export default function LearningMap() {
   const t = useTranslations('home');
+  const tl = useTranslations('learn');
   const tp = useTranslations('progress');
+  const locale = useLocale();
   const {state, signedIn, progress} = useLearningProgress();
 
   return (
@@ -60,7 +68,7 @@ export default function LearningMap() {
               <details className="group">
                 <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <h3 className="font-semibold text-navy">{level.topic}</h3>
+                    <h3 className="font-semibold text-navy">{text(level.topic, locale)}</h3>
                     <span className="rounded-full bg-navy/5 px-2.5 py-0.5 text-xs font-medium text-navy/60">
                       {units.length} {t('unitLabel')}
                     </span>
@@ -72,7 +80,7 @@ export default function LearningMap() {
                   </div>
                   <p className="mt-1 text-sm text-navy/60">
                     {t('gateLabel')}
-                    {level.gate}
+                    {text(level.gate, locale)}
                     {item?.status === 'locked' && item.lockedBy && (
                       <span className="ml-2 text-xs text-navy/45">
                         {t('lockedHint', {level: item.lockedBy})}
@@ -93,14 +101,16 @@ export default function LearningMap() {
                           <span className="w-4 shrink-0" />
                         )}
                         <Link href={unit.href} className="text-navy/80 hover:text-accent hover:underline">
-                          {KIND_LABEL[unit.kind]} {unit.n}: {unit.title}
+                          {tl(KIND_LABEL_KEY[unit.kind], {n: unit.n, title: text(unit.title, locale)})}
                         </Link>
                         {unit.extension && (
-                          <span className="rounded bg-navy/5 px-1.5 py-0.5 text-xs text-navy/50">ext</span>
+                          <span className="rounded bg-navy/5 px-1.5 py-0.5 text-xs text-navy/50">
+                            {tl('unitExtension')}
+                          </span>
                         )}
                         {unit.live && (
                           <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
-                            Live
+                            {tl('unitLive')}
                           </span>
                         )}
                         {status?.status === 'unavailable' && <UnitUnavailableTag />}

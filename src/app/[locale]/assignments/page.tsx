@@ -14,7 +14,8 @@ export default async function AssignmentsPage({
     <div>
       <h1 className="text-2xl font-bold">{t('title')}</h1>
       <p className="mt-2 max-w-3xl text-sm text-navy/70">{t('subtitle')}</p>
-      <AssignmentCenter />
+      {/* Keyed by locale so starter code re-seeds in the new language. */}
+      <AssignmentCenter key={locale} />
     </div>
   );
 }

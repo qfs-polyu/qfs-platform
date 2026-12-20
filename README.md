@@ -4,10 +4,21 @@ PolyU Quantitative Finance Society (founding) — an interactive platform for
 learning quantitative finance from zero: reading markets, Python and pandas,
 and factor research. All code runs in the browser.
 
-The **UI is bilingual (zh/en)**. Lesson explanations also carry Chinese
-translations (`src/content/lessons-zh.ts`) and the quizzes are bilingual; plan
-v2.4 §4.6 called for English-only content, so this is a deviation for the
-content leads to confirm.
+**Everything a learner reads is bilingual (zh/en)**: the interface
+(`messages/zh.json`, `messages/en.json`) and all content — coding lessons
+(`src/content/lessons.ts` with the Chinese in `lessons-zh.ts`), quizzes,
+assignments, the placement assessment, the research courses and the names on
+the learning map (`src/content/curriculum.ts`). Learner-facing text is stored
+as `{en, zh}` pairs (`LocalText`, `src/content/localText.ts`) and chosen with
+`text(value, locale)`; program code stays identical in both languages and only
+its comments are translated. Plan v2.4 §4.6 asked for English-only content;
+that rule was dropped in December 2026 after pilot testers met English text on
+the Chinese pages. `npm run test:language` fails while any learner-facing
+sentence exists in only one language.
+
+Write the Chinese for beginners in plain words: explain a term the first time
+it appears, and keep the English name in brackets where learners will meet it
+again in papers or software (for example 因子挖掘（Factor Mining）).
 
 ## Structure
 
@@ -15,9 +26,9 @@ content leads to confirm.
 src/app/[locale]/          Pages: home, learn/*, assignments, leaderboard, me, auth, admin, assessment
 src/components/            Lesson runner, assignment center, trading and research views, progress
 src/components/pyodide/    Python runtime on the page; the worker itself is public/pyodide-worker.js
-src/content/               Lessons, quizzes, assignments, curriculum (single source of truth)
+src/content/               Lessons, quizzes, assignments, curriculum (single source of truth), each sentence in zh and en
 src/lib/progress.ts        Level gates and track totals (pure functions)
-src/lib/nav.ts session.ts  Header links and the administrator rule (pure functions)
+src/lib/nav.ts session.ts tracks.ts  Header links, the administrator rule and track names (pure functions and tables)
 src/i18n/                  next-intl routing / request / navigation
 messages/zh.json en.json   UI strings (two languages)
 supabase/migrations/       Database changes, run in order in the Supabase SQL Editor
@@ -63,6 +74,7 @@ npm run test:progress    # audit level gates, the unlock order, and track totals
 npm run test:assessment  # audit placement scoring and where the start button leads
 npm run test:pyodide     # audit the runtime protocol, queue, timeouts and recovery
 npm run test:nav         # audit who is an administrator and which header links appear
+npm run test:language    # every sentence a learner reads exists in Chinese and in English
 ```
 
 The lesson audit loads the actual TypeScript course content, executes every

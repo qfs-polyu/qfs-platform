@@ -2,6 +2,7 @@ import {getTranslations, setRequestLocale} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
 import {RESEARCH_LAYERS} from '@/content/curriculum';
 import {getResearchElective} from '@/content/research-electives';
+import {text} from '@/content/localText';
 import TrackProgressBar from '@/components/tracks/TrackProgressBar';
 
 export default async function ResearchPage({
@@ -24,13 +25,10 @@ export default async function ResearchPage({
       <div className="mt-8 space-y-4">
         {RESEARCH_LAYERS.map((layer) => {
           const zh = locale === 'zh';
+          // Layers with a built course introduce themselves; layer 2 is the math course.
           const elective = getResearchElective(layer.n);
-          const title = layer.n === 2
-            ? zh ? '数学与金融先修' : 'Math & Finance Prerequisites'
-            : elective ? zh ? elective.title.zh : elective.title.en : layer.title;
-          const blurb = layer.n === 2
-            ? zh ? '通过手算与即时自测掌握收益、统计、相关、回归、Rank IC 与 ICIR。' : 'Hand calculations and self-checks for returns, statistics, correlation, regression, Rank IC and ICIR.'
-            : elective ? zh ? elective.intro.zh : elective.intro.en : layer.blurb;
+          const title = elective ? elective.title : layer.title;
+          const blurb = elective ? elective.intro : layer.blurb;
           return (
             <div
               key={layer.n}
@@ -42,10 +40,10 @@ export default async function ResearchPage({
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-semibold text-navy">{title}</h2>
-                  <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent">{layer.level}</span>
+                  <h2 className="font-semibold text-navy">{text(title, locale)}</h2>
+                  <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent">{text(layer.level, locale)}</span>
                 </div>
-                <p className="mt-1.5 max-w-[75ch] text-sm leading-6 text-navy/65">{blurb}</p>
+                <p className="mt-1.5 max-w-[75ch] text-sm leading-6 text-navy/65">{text(blurb, locale)}</p>
                 <Link
                   href={`/learn/research/${layer.n}`}
                   className="mt-3 inline-flex min-h-11 items-center rounded-full bg-accent px-4 py-2 text-xs font-medium text-white transition hover:bg-accent/90"

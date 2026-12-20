@@ -33,12 +33,21 @@
     "lessonLabel": "课",
     "tradingDesc": "从看懂行情、交易软件与订单，到模拟交易与策略调整，再到自动交易系统认知。",
     "researchDesc": "从因子挖掘是什么、数学与金融基础，到经典因子全流程，再到论文复现与比赛。",
-    "codeDesc": "站内手把手学 Python 与 pandas，自动判题作业，不甩外部链接。"
+    "codeDesc": "站内手把手学 Python 与 pandas，自动判题作业，不甩外部链接。",
+    "tradingBadge": "5 个阶段",
+    "researchBadge": "5 层",
+    "codeBadge": "8 课",
+    "unitStage": "第 {n} 阶段：{title}",
+    "unitLayer": "第 {n} 层：{title}",
+    "unitLesson": "第 {n} 课：{title}",
+    "unitExtension": "拓展",
+    "unitLive": "可试玩"
   },
   "trading": {
-    "title": "Trading 子版块",
+    "title": "行情与交易（Trading）",
     "subtitle": "五个阶段递进：前四阶段为主线（前一阶段测验通过解锁下一阶段），阶段五为知识拓展。",
     "level": "对应级别",
+    "extensionTag": "拓展",
     "openCandles": "打开 K 线阅读器",
     "live": "可试玩",
     "openIndicators": "指标学堂",
@@ -48,14 +57,16 @@
     "backToLearn": "返回学习版块"
   },
   "research": {
-    "title": "Research 子版块",
+    "title": "量化研究（Research）",
     "subtitle": "五层递进：从概念到完整流程，再到论文复现与比赛出口。",
-    "backToLearn": "返回学习版块"
+    "backToLearn": "返回学习版块",
+    "backToTrack": "返回量化研究（Research）"
   },
   "code": {
-    "title": "代码教学子版块",
+    "title": "Python 编程（Coding）",
     "subtitle": "8 课对应 L1–L3。手把手步骤式课程 + 自动判题作业，全部站内实现。",
     "lesson": "课",
+    "topicLabel": "主题",
     "assignmentLabel": "作业（自动判题）",
     "live": "可试玩",
     "backToLearn": "返回学习版块"
@@ -120,7 +131,15 @@
     "score": "得分",
     "yourAnswer": "你的答案",
     "correctAnswer": "正确答案",
-    "explanation": "解析"
+    "explanation": "解析",
+    "testLabel": "测试 {n}",
+    "sidebarLabel": "L1 · 第 {n} 课",
+    "noOutput": "（没有输出）",
+    "executionError": "Python 运行出错"
+  },
+  "editor": {
+    "ariaLabel": "Python 代码编辑器",
+    "hint": "自动补全括号 · Python 自动缩进 · Tab / Shift+Tab 调整缩进"
   },
   "leaderboard": {
     "title": "排行榜",
@@ -147,6 +166,7 @@
     "loadingRuntime": "正在加载 Python 运行时（首次约 10MB，之后有缓存）…",
     "runtimeError": "Python 运行时加载失败",
     "retryLoad": "重试加载",
+    "runtimeLabel": "Python 3（在浏览器中运行）",
     "timeoutHint": "程序运行超过 {seconds} 秒后被终止，通常是循环停不下来。检查循环的退出条件，然后重新运行。",
     "completed": "课程完成！",
     "restart": "重新开始",
@@ -206,8 +226,10 @@
     "reasonL2": "你的编程底子够用。L2 的行情与交易内容还在建设中，可以先学 L0 的行情内容，并用 L1 作业查漏补缺。",
     "reasonL3": "金融、编程、量化概念都过关——直接从 L3 的第一个回测开始。",
     "trackInterest": "你最感兴趣的方向",
-    "englishNote": "英文材料读起来吃力也没关系：站内术语表可查中文释义，答疑与 Workshop 均为中文。",
+    "englishNote": "读英文材料吃力也没关系：平台内容都有中文版，可以随时切换语言；答疑与 Workshop 也以中文进行。",
     "scoresNote": "分项得分",
+    "scoreDetail": "金融 {finance}/4 · 编程 {programming}/4 · 量化 {quant}/3",
+    "trackAll": "全部方向",
     "startL0": "从 L0 开始：认识量化与市场",
     "startL1": "从 L1 开始：第 1 课",
     "startL2": "先学 L0 的行情内容（L2 建设中）",
@@ -238,7 +260,9 @@
     "quizTitle": "读图小测",
     "quizCheck": "提交答案",
     "quizCorrect": "回答正确！",
-    "quizWrong": "再想想——"
+    "quizWrong": "再想想——",
+    "stockName": "腾讯控股",
+    "daily": "日线"
   },
   "indicators": {
     "title": "指标学堂",
@@ -249,7 +273,9 @@
     "tKDJ": "KDJ",
     "formulaLabel": "如何计算",
     "exampleLabel": "用最新真实数据算一遍",
-    "signalsLabel": "信号怎么读"
+    "signalsLabel": "信号怎么读",
+    "stockName": "腾讯控股",
+    "daily": "日线"
   },
   "foundations": {
     "title": "量化金融入门",
@@ -267,6 +293,9 @@
     "trading": "组测验",
     "research": "层",
     "coding": "课",
+    "nameTrading": "行情与交易（Trading）",
+    "nameResearch": "量化研究（Research）",
+    "nameCoding": "Python 编程（Coding）",
     "hintTrading": "一组测验的全部题目都答对过记 1 组；阶段二起的内容后续上线。",
     "hintResearch": "一层的自测题全部答对过记 1 层。",
     "hintCoding": "一课走到最后一步记 1 课；L1 通关另需 5 份作业全部通过。"
@@ -294,14 +323,14 @@
     "activeLearners": "有学习记录的成员",
     "totalCompletions": "累计课程完成数",
     "perLessonTitle": "每课完成人数",
-    "perLessonNote": "分母为有学习记录的成员数；第 6–8 课内容未上线，为 0 属正常。",
+    "perLessonNote": "分母为有学习记录的成员数。",
     "membersTitle": "成员明细",
     "colEmail": "邮箱",
     "colSignup": "注册日期",
     "colLessons": "完成课数",
     "colLastActive": "最近学习",
     "exportCsv": "导出 CSV",
-    "lessonLabel": "第{n}课"
+    "lessonLabel": "第 {n} 课"
   },
   "quotes": {
     "title": "行情解剖图",
@@ -314,7 +343,7 @@
   },
   "basics": {
     "title": "认识量化与市场",
-    "subtitle": "Trading 阶段一的四件学习工具：先弄清量化是什么、在什么市场交易什么，再学会读 K 线、看指标、解剖报价面板。",
+    "subtitle": "行情与交易（Trading）第一阶段的四件学习工具：先弄清量化是什么、在什么市场交易什么，再学会读 K 线、看指标、解剖报价面板。",
     "descFoundations": "量化金融是什么、与主观交易的区别、市场与工具概览、为什么以股票为例。",
     "descCandles": "真实腾讯日线上的交互 K 线：点击任意一根看逐项讲解，附读图小测。",
     "descIndicators": "均线、布林带、MACD、KDJ、成交量现场计算，知识卡配公式与真实数字演算。",

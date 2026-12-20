@@ -1,6 +1,8 @@
 import {getTranslations, setRequestLocale} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
 import {getLesson, TOTAL_LESSONS} from '@/content/lessons';
+import {CODE_LESSONS} from '@/content/curriculum';
+import {text} from '@/content/localText';
 import StepCourse from '@/components/StepCourse';
 
 export function generateStaticParams() {
@@ -16,6 +18,7 @@ export default async function LessonPage({
   setRequestLocale(locale);
   const t = await getTranslations('lesson');
   const tc = await getTranslations('code');
+  const tl = await getTranslations('learn');
   const num = Number(n);
   const lesson = getLesson(num);
 
@@ -28,7 +31,9 @@ export default async function LessonPage({
         ← {tc('title')}
       </Link>
       <h1 className="mt-3 text-2xl font-bold">
-        {tc('lesson')} {num}: {lesson ? lesson.title : t('comingSoonTitle')}
+        {lesson
+          ? tl('unitLesson', {n: num, title: text(CODE_LESSONS[num - 1].title, locale)})
+          : t('comingSoonTitle')}
       </h1>
 
       {lesson ? (

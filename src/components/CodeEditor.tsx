@@ -1,23 +1,12 @@
 'use client';
 
+import {useMemo} from 'react';
+import {useTranslations} from 'next-intl';
 import CodeMirror from '@uiw/react-codemirror';
 import {EditorState} from '@codemirror/state';
 import {EditorView} from '@codemirror/view';
 import {indentUnit} from '@codemirror/language';
 import {python} from '@codemirror/lang-python';
-
-const extensions = [
-  python(),
-  indentUnit.of('    '),
-  EditorState.tabSize.of(4),
-  EditorView.lineWrapping,
-  EditorView.contentAttributes.of({
-    'aria-label': 'Python code editor',
-    autocapitalize: 'off',
-    autocorrect: 'off',
-    spellcheck: 'false'
-  })
-];
 
 type CodeEditorProps = {
   value: string;
@@ -25,6 +14,23 @@ type CodeEditorProps = {
 };
 
 export default function CodeEditor({value, onChange}: CodeEditorProps) {
+  const t = useTranslations('editor');
+  const extensions = useMemo(
+    () => [
+      python(),
+      indentUnit.of('    '),
+      EditorState.tabSize.of(4),
+      EditorView.lineWrapping,
+      EditorView.contentAttributes.of({
+        'aria-label': t('ariaLabel'),
+        autocapitalize: 'off',
+        autocorrect: 'off',
+        spellcheck: 'false'
+      })
+    ],
+    [t]
+  );
+
   return (
     <div className="bg-[#1e2530] text-sm">
       <CodeMirror
@@ -44,9 +50,7 @@ export default function CodeEditor({value, onChange}: CodeEditorProps) {
         }}
         style={{fontSize: '14px'}}
       />
-      <p className="px-4 pb-2 text-[11px] text-white/50">
-        Auto-close brackets · Python auto-indent · Tab / Shift+Tab to indent
-      </p>
+      <p className="px-4 pb-2 text-[11px] text-white/50">{t('hint')}</p>
     </div>
   );
 }

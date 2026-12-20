@@ -76,17 +76,17 @@ const ELECTIVE_QUIZZES = Object.fromEntries(
 
 export const QUIZ_REGISTRY: Record<string, QuizDefinition> = {
   'trading-foundations': {
-    title: 'Quant Foundations',
+    title: {en: 'Quant Foundations', zh: '量化金融入门'},
     reviewPath: '/learn/trading/foundations#quiz',
     questions: FOUNDATIONS_QUIZ,
   },
   'trading-candles': {
-    title: 'Candlestick Reader',
+    title: {en: 'Candlestick Reader', zh: 'K 线阅读器'},
     reviewPath: '/learn/trading/candles#quiz',
     questions: CANDLES_QUIZ,
   },
   'trading-quotes': {
-    title: 'Quote Anatomy',
+    title: {en: 'Quote Anatomy', zh: '行情解剖图'},
     reviewPath: '/learn/trading/quotes#quiz',
     questions: QUOTES_QUIZ,
   },

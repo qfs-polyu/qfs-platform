@@ -36,7 +36,7 @@ for (const course of courses) {
   assert.ok(course.outcome.en.trim() && course.outcome.zh.trim(), `Layer ${course.n}: bilingual outcome`);
   assert.ok(course.sources.length >= 3, `Layer ${course.n}: authoritative sources`);
   for (const source of course.sources) {
-    assert.ok(source.label.trim(), `Layer ${course.n}: source label`);
+    assert.ok(source.label.en.trim() && source.label.zh.trim(), `Layer ${course.n}: bilingual source label`);
     assert.match(source.url, /^https:\/\//, `Layer ${course.n}: HTTPS source`);
   }
 }
@@ -52,8 +52,15 @@ for (const section of sections) {
   if (section.code) {
     assert.ok(section.code.task.en.trim() && section.code.task.zh.trim(), `${section.id}: bilingual code task`);
     assert.ok(section.code.hint.en.trim() && section.code.hint.zh.trim(), `${section.id}: bilingual code hint`);
-    assert.match(section.code.starter, /TODO/, `${section.id}: starter has a learner task`);
-    assert.doesNotMatch(section.code.solution, /TODO/, `${section.id}: solution is complete`);
+    assert.match(section.code.starter.en, /TODO/, `${section.id}: starter has a learner task`);
+    assert.match(section.code.starter.zh, /任务/, `${section.id}: the Chinese starter states the task`);
+    for (const language of ['en', 'zh']) {
+      assert.doesNotMatch(section.code.solution[language], /TODO|任务/, `${section.id}: solution is complete`);
+    }
+    // Only the task comment may differ between languages: grading compares printed output.
+    const withoutComments = (source) => source.split('\n').map((line) => line.replace(/#.*$/, '')).join('\n');
+    assert.equal(withoutComments(section.code.starter.zh), withoutComments(section.code.starter.en), `${section.id}: the starter code is the same in both languages`);
+    assert.equal(section.code.solution.zh, section.code.solution.en, `${section.id}: the solution is the same in both languages`);
     assert.ok(section.code.expected.trim(), `${section.id}: expected output`);
   }
 }
@@ -96,7 +103,9 @@ const auditMath = (value, location, displayMode = false) => {
   }
   if (value && typeof value === 'object') {
     for (const [key, item] of Object.entries(value)) {
-      auditMath(item, `${location}.${key}`, key === 'formula');
+      // a formula written as {en, zh}: both halves are display formulas
+      const display = key === 'formula' || (displayMode && (key === 'en' || key === 'zh'));
+      auditMath(item, `${location}.${key}`, display);
     }
   }
 };

@@ -1,10 +1,9 @@
 'use client';
 
 import {useTranslations} from 'next-intl';
-import type {UnitRef} from '@/content/curriculum';
 import {levelBadge, type LevelBadgeKey, type LevelProgress, type UnitProgress} from '@/lib/progress';
+import type {Track} from '@/lib/tracks';
 
-export type Track = UnitRef['track'];
 type UnitStatus = UnitProgress['status'];
 
 /** Brand colour of each track, shared by the level markers and the unit bars. */
@@ -12,13 +11,6 @@ export const TRACK_COLOR: Record<Track, string> = {
   trading: 'bg-navy',
   coding: 'bg-accent',
   research: 'bg-track-research',
-};
-
-/** Message key (namespace `tracks`) explaining what counts as one unit in each track. */
-export const TRACK_HINT_KEY: Record<Track, string> = {
-  trading: 'hintTrading',
-  research: 'hintResearch',
-  coding: 'hintCoding',
 };
 
 const PILL_CLASS: Record<LevelBadgeKey, string> = {

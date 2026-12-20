@@ -1,4 +1,6 @@
-export type LocalText = {en: string; zh: string};
+import type {LocalText} from './localText';
+
+export type {LocalText};
 
 export type ResearchQuestion = {
   id: string;
@@ -333,21 +335,27 @@ export const RESEARCH_MATH_SECTIONS: ResearchSection[] = [
   },
 ];
 
-export const RESEARCH_MATH_SOURCES = [
+export const RESEARCH_MATH_SOURCES: {label: LocalText; url: string}[] = [
   {
-    label: 'pandas User Guide — indexing, groupby, rolling and merge',
+    label: {
+      en: 'pandas User Guide — indexing, groupby, rolling and merge',
+      zh: 'pandas 用户指南 — 索引、分组、滚动窗口与合并',
+    },
     url: 'https://pandas.pydata.org/pandas-docs/stable/user_guide/index.html',
   },
   {
-    label: 'backtesting.py — Quick Start User Guide',
+    label: {en: 'backtesting.py — Quick Start User Guide', zh: 'backtesting.py — 快速上手指南'},
     url: 'https://kernc.github.io/backtesting.py/doc/examples/Quick%20Start%20User%20Guide.html',
   },
   {
-    label: 'QuantConnect — Live Trading Reconciliation (look-ahead bias)',
+    label: {en: 'QuantConnect — Live Trading Reconciliation (look-ahead bias)', zh: 'QuantConnect — 实盘交易对账（前视偏差）'},
     url: 'https://www.quantconnect.com/docs/v2/writing-algorithms/live-trading/reconciliation',
   },
   {
-    label: 'QuantConnect — Factor Investing (rank IC and long–short teaching example)',
+    label: {
+      en: 'QuantConnect — Factor Investing (rank IC and long–short teaching example)',
+      zh: 'QuantConnect — 因子投资（Rank IC 与多空组合教学示例）',
+    },
     url: 'https://www.quantconnect.com/forum/discussion/9768/factor-investing-in-quantconnect-research-notebook-amp-backtesting-algorithm/',
   },
 ];

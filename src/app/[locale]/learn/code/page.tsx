@@ -1,6 +1,7 @@
 import {getTranslations, setRequestLocale} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
 import {CODE_LESSONS} from '@/content/curriculum';
+import {text} from '@/content/localText';
 import TrackProgressBar from '@/components/tracks/TrackProgressBar';
 
 export default async function CodePage({
@@ -24,7 +25,7 @@ export default async function CodePage({
           <thead>
             <tr className="bg-navy text-white">
               <th className="w-16 px-4 py-3 font-medium">{t('lesson')}</th>
-              <th className="px-4 py-3 font-medium">Topic</th>
+              <th className="px-4 py-3 font-medium">{t('topicLabel')}</th>
               <th className="px-4 py-3 font-medium">{t('assignmentLabel')}</th>
             </tr>
           </thead>
@@ -40,7 +41,7 @@ export default async function CodePage({
                     href={`/learn/code/${lesson.n}`}
                     className="hover:text-accent hover:underline"
                   >
-                    {lesson.title}
+                    {text(lesson.title, locale)}
                   </Link>
                   {lesson.n <= 8 && (
                     <span className="ml-2 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
@@ -48,7 +49,7 @@ export default async function CodePage({
                     </span>
                   )}
                 </td>
-                <td className="px-4 py-3 text-navy/65">{lesson.assignment}</td>
+                <td className="px-4 py-3 text-navy/65">{text(lesson.assignment, locale)}</td>
               </tr>
             ))}
           </tbody>

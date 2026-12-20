@@ -1,4 +1,4 @@
-import {setRequestLocale} from 'next-intl/server';
+import {getTranslations, setRequestLocale} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
 import ResearchMathCourse from '@/components/research/ResearchMathCourse';
 
@@ -9,12 +9,13 @@ export default async function ResearchMathPage({
 }) {
   const {locale} = await params;
   setRequestLocale(locale);
+  const t = await getTranslations('research');
   const zh = locale === 'zh';
 
   return (
     <div>
       <Link href="/learn/research" className="text-sm text-accent hover:underline">
-        ← {zh ? '返回 Research 子版块' : 'Back to Research Track'}
+        ← {t('backToTrack')}
       </Link>
       <div className="mt-4 max-w-4xl">
         <p className="text-xs font-semibold uppercase tracking-wider text-accent">

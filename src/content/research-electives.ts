@@ -2,8 +2,8 @@ import type {LocalText, ResearchQuestion} from './research-math';
 
 export type ResearchCodeStep = {
   task: LocalText;
-  starter: string;
-  solution: string;
+  starter: LocalText;
+  solution: LocalText;
   expected: string;
   hint: LocalText;
 };
@@ -12,7 +12,7 @@ export type ResearchElectiveSection = {
   id: string;
   title: LocalText;
   body: LocalText[];
-  formula?: string;
+  formula?: LocalText;
   bullets?: LocalText[];
   visual?: 'scatter' | 'pipeline';
   code?: ResearchCodeStep;
@@ -21,13 +21,16 @@ export type ResearchElectiveSection = {
 
 export type ResearchElectiveCourse = {
   n: number;
-  level: string;
+  level: LocalText;
   title: LocalText;
   intro: LocalText;
   outcome: LocalText;
   sections: ResearchElectiveSection[];
-  sources: {label: string; url: string}[];
+  sources: {label: LocalText; url: string}[];
 };
+
+/** Text that reads the same in both languages: program code, or a formula built only from symbols. */
+const same = (source: string): LocalText => ({en: source, zh: source});
 
 const choice = (
   id: string,
@@ -54,10 +57,17 @@ const MOMENTUM_PRICES = `prices = {
     "F": (100, 80, 76),
 }`;
 
+/** Starter code with the learner's task as a comment in each language; the
+ *  code itself is identical, so `TASK` in the source marks the comment. */
+const starterWith = (source: string, enTask: string, zhTask: string): LocalText => ({
+  en: source.replace('TASK', `# TODO: ${enTask}`),
+  zh: source.replace('TASK', `# 任务：${zhTask}`),
+});
+
 export const RESEARCH_ELECTIVES: ResearchElectiveCourse[] = [
   {
     n: 1,
-    level: 'L4 entry',
+    level: {en: 'L4 entry', zh: 'L4 入口'},
     title: {en: 'What Is Factor Mining?', zh: '因子挖掘是什么？'},
     intro: {
       en: 'Start with a picture, not a formula. Sort stocks by a signal that is known today, compare what happens next, and turn the pattern into a research question that can be tested rather than a story that merely sounds plausible.',
@@ -81,7 +91,10 @@ export const RESEARCH_ELECTIVES: ResearchElectiveCourse[] = [
             zh: '移动分组人数滑块。橙色是高信号组，深蓝色是低信号组，灰色股票不进入多空组合。改变分组方式也会改变证据，因此不存在脱离样本与规则的“最佳”组宽。',
           },
         ],
-        formula: String.raw`R_{LS}=\overline{R}_{\text{high}}-\overline{R}_{\text{low}}`,
+        formula: {
+          en: String.raw`R_{LS}=\overline{R}_{\text{high}}-\overline{R}_{\text{low}}`,
+          zh: String.raw`R_{LS}=\overline{R}_{\text{高组}}-\overline{R}_{\text{低组}}`,
+        },
         visual: 'scatter',
         question: number(
           'factor-picture-spread',
@@ -138,7 +151,10 @@ export const RESEARCH_ELECTIVES: ResearchElectiveCourse[] = [
             zh: '相信这个模式之前，还要加入更多日期、未参与调参的样本外区间、交易成本、缺失值规则和合理的股票池，并在看到最终结果前记录这些决定。',
           },
         ],
-        formula: String.raw`R_{\text{net}}=R_{\text{gross}}-\text{turnover}\times\text{cost per unit traded}`,
+        formula: {
+          en: String.raw`R_{\text{net}}=R_{\text{gross}}-\text{turnover}\times\text{cost per unit traded}`,
+          zh: String.raw`R_{\text{净}}=R_{\text{毛}}-\text{换手率}\times\text{单位交易成本}`,
+        },
         question: choice(
           'factor-evidence-bias',
           {
@@ -190,14 +206,23 @@ export const RESEARCH_ELECTIVES: ResearchElectiveCourse[] = [
       },
     ],
     sources: [
-      {label: 'QuantConnect — Research deployment and look-ahead bias', url: 'https://www.quantconnect.com/docs/v2/cloud-platform/research/deployment'},
-      {label: 'Kenneth R. French — Data Library', url: 'https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html'},
-      {label: 'WorldQuant — What is an alpha? (IQC overview)', url: 'https://www.worldquant.com/brain/iqc/'},
+      {
+        label: {en: 'QuantConnect — Research deployment and look-ahead bias', zh: 'QuantConnect — 研究部署与前视偏差'},
+        url: 'https://www.quantconnect.com/docs/v2/cloud-platform/research/deployment',
+      },
+      {
+        label: {en: 'Kenneth R. French — Data Library', zh: 'Kenneth R. French — 因子数据库（Data Library）'},
+        url: 'https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html',
+      },
+      {
+        label: {en: 'WorldQuant — What is an alpha? (IQC overview)', zh: 'WorldQuant — 什么是 Alpha？（国际量化大赛 IQC 概览）'},
+        url: 'https://www.worldquant.com/brain/iqc/',
+      },
     ],
   },
   {
     n: 3,
-    level: 'L4',
+    level: same('L4'),
     title: {en: 'A Classic Factor, End to End', zh: '经典因子的完整研究流程'},
     intro: {
       en: 'Build a momentum study in six guided steps. The six-stock dataset is deliberately small enough to verify by hand; the Python editor runs in your browser. This is a methodological lesson, not evidence that a six-stock strategy is investable.',
@@ -217,19 +242,22 @@ export const RESEARCH_ELECTIVES: ResearchElectiveCourse[] = [
             zh: String.raw`每只股票有三个教学用复权价格 $(P_0,P_1,P_2)$。在 $t_1$ 时，可以用 $P_0$ 和 $P_1$ 构造信号；$P_2$ 留作检验决策的结果。复权价格口径必须保持一致。`,
           },
         ],
-        formula: String.raw`\text{Information at }t_1:\{P_0,P_1\}\qquad\text{Outcome after }t_1:P_2`,
+        formula: {
+          en: String.raw`\text{Information at }t_1:\{P_0,P_1\}\qquad\text{Outcome after }t_1:P_2`,
+          zh: String.raw`t_1\text{ 时已知的信息}:\{P_0,P_1\}\qquad t_1\text{ 之后的结果}:P_2`,
+        },
         code: {
           task: {en: 'Print stock A’s latest price that is known at $t_1$.', zh: '输出股票 A 在 $t_1$ 时已知的最新价格。'},
-          starter: String.raw`${MOMENTUM_PRICES}
+          starter: starterWith(String.raw`${MOMENTUM_PRICES}
 
 stock = "A"
-latest_known = # TODO: select the price known at t1
-print(stock, latest_known)`,
-          solution: String.raw`${MOMENTUM_PRICES}
+latest_known = TASK
+print(stock, latest_known)`, 'select the price known at t1', '选出 t1 时已知的最新价格'),
+          solution: same(String.raw`${MOMENTUM_PRICES}
 
 stock = "A"
 latest_known = prices[stock][1]
-print(stock, latest_known)`,
+print(stock, latest_known)`),
           expected: 'A 120',
           hint: {en: 'The tuple order is $(P_0,P_1,P_2)$; Python indexes start at zero.', zh: '元组顺序是 $(P_0,P_1,P_2)$，Python 索引从零开始。'},
         },
@@ -254,23 +282,23 @@ print(stock, latest_known)`,
             zh: String.raw`本课为便于手算，把动量定义为 $t_0$ 到 $t_1$ 的收益：$f_i=P_{i,1}/P_{i,0}-1$。学术和实际研究通常使用更长的形成期，并可能跳过最近一个月；必须写清采用的具体定义。`,
           },
         ],
-        formula: String.raw`f_i=\frac{P_{i,1}}{P_{i,0}}-1`,
+        formula: same(String.raw`f_i=\frac{P_{i,1}}{P_{i,0}}-1`),
         code: {
           task: {en: 'Complete the momentum calculation and print all six stocks from strongest to weakest.', zh: '补全动量计算，并按动量从强到弱输出六只股票。'},
-          starter: String.raw`${MOMENTUM_PRICES}
+          starter: starterWith(String.raw`${MOMENTUM_PRICES}
 
 momentum = {}
 for stock, (p0, p1, p2) in prices.items():
-    momentum[stock] = # TODO: past return known at t1
+    momentum[stock] = TASK
 for stock in sorted(momentum, key=momentum.get, reverse=True):
-    print(stock, round(momentum[stock], 2))`,
-          solution: String.raw`${MOMENTUM_PRICES}
+    print(stock, round(momentum[stock], 2))`, 'past return known at t1', 't1 时已经知道的过去收益'),
+          solution: same(String.raw`${MOMENTUM_PRICES}
 
 momentum = {}
 for stock, (p0, p1, p2) in prices.items():
     momentum[stock] = p1 / p0 - 1
 for stock in sorted(momentum, key=momentum.get, reverse=True):
-    print(stock, round(momentum[stock], 2))`,
+    print(stock, round(momentum[stock], 2))`),
           expected: 'A 0.2\nB 0.1\nC 0.05\nD 0\nE -0.1\nF -0.2',
           hint: {en: String.raw`Use $p_1/p_0-1$, not the future price $p_2$.`, zh: String.raw`使用 $p_1/p_0-1$，不要使用未来价格 $p_2$。`},
         },
@@ -290,23 +318,23 @@ for stock in sorted(momentum, key=momentum.get, reverse=True):
             zh: String.raw`检验收益从信号形成之后才开始：$r_{i,t_1\to t_2}=P_{i,2}/P_{i,1}-1$。把信号和结果放在不同变量中，更容易发现误用未来信息。`,
           },
         ],
-        formula: String.raw`r_{i,t_1\to t_2}=\frac{P_{i,2}}{P_{i,1}}-1`,
+        formula: same(String.raw`r_{i,t_1\to t_2}=\frac{P_{i,2}}{P_{i,1}}-1`),
         code: {
           task: {en: 'Compute and print every stock’s forward return in alphabetical order.', zh: '计算所有股票的未来收益，并按股票字母顺序输出。'},
-          starter: String.raw`${MOMENTUM_PRICES}
+          starter: starterWith(String.raw`${MOMENTUM_PRICES}
 
 forward = {}
 for stock, (p0, p1, p2) in prices.items():
-    forward[stock] = # TODO: return after portfolio formation
+    forward[stock] = TASK
 for stock in sorted(forward):
-    print(stock, round(forward[stock], 2))`,
-          solution: String.raw`${MOMENTUM_PRICES}
+    print(stock, round(forward[stock], 2))`, 'return after portfolio formation', '组合形成之后的收益'),
+          solution: same(String.raw`${MOMENTUM_PRICES}
 
 forward = {}
 for stock, (p0, p1, p2) in prices.items():
     forward[stock] = p2 / p1 - 1
 for stock in sorted(forward):
-    print(stock, round(forward[stock], 2))`,
+    print(stock, round(forward[stock], 2))`),
           expected: 'A 0.1\nB 0.05\nC -0.01\nD 0.01\nE 0.04\nF -0.05',
           hint: {en: 'This window starts at $t_1$ and ends at $t_2$.', zh: '这个收益窗口从 $t_1$ 开始，到 $t_2$ 结束。'},
         },
@@ -326,10 +354,10 @@ for stock in sorted(forward):
             zh: '必须按信号而不是结果排序。本教学组合等权买入前两名、卖空后两名。真实研究还需考虑流动性、借券、市场冲击和仓位限制。',
           },
         ],
-        formula: String.raw`R_{LS}=\frac{1}{2}(r_A+r_B)-\frac{1}{2}(r_E+r_F)`,
+        formula: same(String.raw`R_{LS}=\frac{1}{2}(r_A+r_B)-\frac{1}{2}(r_E+r_F)`),
         code: {
           task: {en: 'Calculate the top-two mean, bottom-two mean and high-minus-low return.', zh: '计算前两名平均收益、后两名平均收益和多空收益。'},
-          starter: String.raw`${MOMENTUM_PRICES}
+          starter: starterWith(String.raw`${MOMENTUM_PRICES}
 
 momentum = {s: p1 / p0 - 1 for s, (p0, p1, p2) in prices.items()}
 forward = {s: p2 / p1 - 1 for s, (p0, p1, p2) in prices.items()}
@@ -339,11 +367,11 @@ bottom = ranked[-2:]
 mean = lambda values: sum(values) / len(values)
 top_return = mean([forward[s] for s in top])
 bottom_return = mean([forward[s] for s in bottom])
-long_short = # TODO: high group minus low group
+long_short = TASK
 print("Top", round(top_return, 3))
 print("Bottom", round(bottom_return, 3))
-print("Long-short", round(long_short, 3))`,
-          solution: String.raw`${MOMENTUM_PRICES}
+print("Long-short", round(long_short, 3))`, 'high group minus low group', '高组收益减低组收益'),
+          solution: same(String.raw`${MOMENTUM_PRICES}
 
 momentum = {s: p1 / p0 - 1 for s, (p0, p1, p2) in prices.items()}
 forward = {s: p2 / p1 - 1 for s, (p0, p1, p2) in prices.items()}
@@ -356,7 +384,7 @@ bottom_return = mean([forward[s] for s in bottom])
 long_short = top_return - bottom_return
 print("Top", round(top_return, 3))
 print("Bottom", round(bottom_return, 3))
-print("Long-short", round(long_short, 3))`,
+print("Long-short", round(long_short, 3))`),
           expected: 'Top 0.075\nBottom -0.005\nLong-short 0.08',
           hint: {en: 'A short position loses when its asset rises, so the portfolio subtracts the bottom group’s return.', zh: '空头在资产上涨时会亏损，因此组合收益要减去低信号组收益。'},
         },
@@ -380,10 +408,10 @@ print("Long-short", round(long_short, 3))`,
             zh: String.raw`示例多空收益序列 $[0.08,-0.04,0.02]$ 在第二期出现 $4\%$ 的最大回撤。三期数据只能用于检查代码，不能形成稳定的表现估计。`,
           },
         ],
-        formula: String.raw`V_t=V_{t-1}(1+R_t)\qquad MDD=\max_t\left(1-\frac{V_t}{\max_{u\le t}V_u}\right)`,
+        formula: same(String.raw`V_t=V_{t-1}(1+R_t)\qquad MDD=\max_t\left(1-\frac{V_t}{\max_{u\le t}V_u}\right)`),
         code: {
           task: {en: 'Complete Spearman Rank IC and retain the drawdown calculation.', zh: '补全 Spearman Rank IC，并运行已有的最大回撤计算。'},
-          starter: String.raw`${MOMENTUM_PRICES}
+          starter: starterWith(String.raw`${MOMENTUM_PRICES}
 
 momentum = {s: p1 / p0 - 1 for s, (p0, p1, p2) in prices.items()}
 forward = {s: p2 / p1 - 1 for s, (p0, p1, p2) in prices.items()}
@@ -394,7 +422,7 @@ mom_rank = {s: i + 1 for i, s in enumerate(mom_order)}
 ret_rank = {s: i + 1 for i, s in enumerate(ret_order)}
 n = len(stocks)
 d_squared = sum((mom_rank[s] - ret_rank[s]) ** 2 for s in stocks)
-rank_ic = # TODO: Spearman correlation without ties
+rank_ic = TASK
 
 equity = 1.0
 peak = 1.0
@@ -404,8 +432,8 @@ for r in [0.08, -0.04, 0.02]:
     peak = max(peak, equity)
     max_drawdown = max(max_drawdown, 1 - equity / peak)
 print("Rank IC", round(rank_ic, 4))
-print("Max drawdown", round(max_drawdown, 4))`,
-          solution: String.raw`${MOMENTUM_PRICES}
+print("Max drawdown", round(max_drawdown, 4))`, 'Spearman correlation without ties', '没有并列名次时的 Spearman 相关系数'),
+          solution: same(String.raw`${MOMENTUM_PRICES}
 
 momentum = {s: p1 / p0 - 1 for s, (p0, p1, p2) in prices.items()}
 forward = {s: p2 / p1 - 1 for s, (p0, p1, p2) in prices.items()}
@@ -426,7 +454,7 @@ for r in [0.08, -0.04, 0.02]:
     peak = max(peak, equity)
     max_drawdown = max(max_drawdown, 1 - equity / peak)
 print("Rank IC", round(rank_ic, 4))
-print("Max drawdown", round(max_drawdown, 4))`,
+print("Max drawdown", round(max_drawdown, 4))`),
           expected: 'Rank IC 0.7714\nMax drawdown 0.04',
           hint: {en: String.raw`Use $\rho=1-6\sum d_i^2/[n(n^2-1)]$; here $\sum d_i^2=8$ and $n=6$.`, zh: String.raw`使用 $\rho=1-6\sum d_i^2/[n(n^2-1)]$；这里 $\sum d_i^2=8$，$n=6$。`},
         },
@@ -446,23 +474,26 @@ print("Max drawdown", round(max_drawdown, 4))`,
             zh: String.raw`若本次调仓总成本为 $1\%$，教学示例的扣费后收益为 $8\%-1\%=7\%$，这还未包含更细致的成本模型。假设未参与调参的后续样本结果为 $-2\%$，正确结论不是“因子有效”，而是最初观察仍需更广泛验证。`,
           },
         ],
-        formula: String.raw`R_{\text{net}}=R_{\text{gross}}-C_{\text{trading}}`,
+        formula: {
+          en: String.raw`R_{\text{net}}=R_{\text{gross}}-C_{\text{trading}}`,
+          zh: String.raw`R_{\text{净}}=R_{\text{毛}}-C_{\text{交易}}`,
+        },
         code: {
           task: {en: 'Calculate net return and print it beside the gross and out-of-sample results.', zh: '计算扣费后收益，并与成本前及样本外结果一起输出。'},
-          starter: String.raw`gross = 0.08
+          starter: starterWith(String.raw`gross = 0.08
 trading_cost = 0.01
 out_of_sample = -0.02
-net = # TODO: subtract trading costs
+net = TASK
 print("Gross", gross)
 print("Net", round(net, 2))
-print("OOS", out_of_sample)`,
-          solution: String.raw`gross = 0.08
+print("OOS", out_of_sample)`, 'subtract trading costs', '减去交易成本'),
+          solution: same(String.raw`gross = 0.08
 trading_cost = 0.01
 out_of_sample = -0.02
 net = gross - trading_cost
 print("Gross", gross)
 print("Net", round(net, 2))
-print("OOS", out_of_sample)`,
+print("OOS", out_of_sample)`),
           expected: 'Gross 0.08\nNet 0.07\nOOS -0.02',
           hint: {en: 'Net performance equals gross performance minus the costs incurred.', zh: '扣费后表现等于成本前表现减去实际发生的成本。'},
         },
@@ -480,15 +511,30 @@ print("OOS", out_of_sample)`,
       },
     ],
     sources: [
-      {label: 'Jegadeesh & Titman (1993) — Returns to Buying Winners and Selling Losers', url: 'https://onlinelibrary.wiley.com/doi/abs/10.1111/j.1540-6261.1993.tb04702.x'},
-      {label: 'Kenneth R. French — Monthly Momentum Factor construction', url: 'https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library/det_mom_factor.html'},
-      {label: 'pandas — pct_change documentation', url: 'https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.pct_change.html'},
-      {label: 'QuantConnect — Look-ahead bias in research', url: 'https://www.quantconnect.com/docs/v2/cloud-platform/research/deployment'},
+      {
+        label: {
+          en: 'Jegadeesh & Titman (1993) — Returns to Buying Winners and Selling Losers',
+          zh: 'Jegadeesh & Titman（1993）— 动量经典论文《Returns to Buying Winners and Selling Losers》',
+        },
+        url: 'https://onlinelibrary.wiley.com/doi/abs/10.1111/j.1540-6261.1993.tb04702.x',
+      },
+      {
+        label: {en: 'Kenneth R. French — Monthly Momentum Factor construction', zh: 'Kenneth R. French — 月度动量因子的构造方法'},
+        url: 'https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library/det_mom_factor.html',
+      },
+      {
+        label: {en: 'pandas — pct_change documentation', zh: 'pandas — pct_change 官方文档'},
+        url: 'https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.pct_change.html',
+      },
+      {
+        label: {en: 'QuantConnect — Look-ahead bias in research', zh: 'QuantConnect — 研究中的前视偏差'},
+        url: 'https://www.quantconnect.com/docs/v2/cloud-platform/research/deployment',
+      },
     ],
   },
   {
     n: 4,
-    level: 'L5',
+    level: same('L5'),
     title: {en: 'Reading Papers & Reports', zh: '论文与研报研读'},
     intro: {
       en: 'Learn to extract a claim, evidence map and replication plan from a quantitative-finance paper. The goal is not to finish a PDF quickly; it is to discover exactly what was tested, what was assumed and what remains uncertain.',
@@ -530,7 +576,7 @@ print("OOS", out_of_sample)`,
           {en: String.raw`Translate the paper into inputs and outputs. For a return-prediction study, record the formation date, publication lag, signal $f_{i,t}$, evaluation window $t\to t+h$, portfolio weights and whether returns are gross or net.`, zh: String.raw`把论文拆成输入和输出。对收益预测研究，要记录形成日、发布滞后、信号 $f_{i,t}$、评价窗口 $t\to t+h$、组合权重，以及收益是否扣除成本。`},
           {en: 'Separate in-sample fit, validation used for model choices, and genuinely untouched tests. A table labelled “out of sample” is not enough: reconstruct which decisions were made before that period was examined.', zh: '区分样本内拟合、用于模型选择的验证集和真正未触碰的测试集。表格写着“样本外”还不够，需要还原作者在查看该区间前做过哪些决定。'},
         ],
-        formula: String.raw`r_{i,t+1}=\alpha+\beta f_{i,t}+\varepsilon_{i,t+1}`,
+        formula: same(String.raw`r_{i,t+1}=\alpha+\beta f_{i,t}+\varepsilon_{i,t+1}`),
         question: choice(
           'reading-validation',
           {en: 'A researcher tries 50 settings on period B, picks the best, and reports period B as “out of sample”. Why is that misleading?', zh: '研究者在 B 区间尝试 50 组参数，选出最好的一组，再把 B 称为“样本外”。为什么会误导？'},
@@ -594,15 +640,30 @@ print("OOS", out_of_sample)`,
       },
     ],
     sources: [
-      {label: 'Fama & French (1993) — Common risk factors in stocks and bonds', url: 'https://www.sciencedirect.com/science/article/abs/pii/0304405X93900235'},
-      {label: 'Jegadeesh & Titman (1993) — Momentum paper', url: 'https://onlinelibrary.wiley.com/doi/abs/10.1111/j.1540-6261.1993.tb04702.x'},
-      {label: 'Ken French — Fama/French benchmark factor definitions', url: 'https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/f-f_bench_factor.html'},
-      {label: 'Ken French — Momentum factor construction', url: 'https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library/det_mom_factor.html'},
+      {
+        label: {
+          en: 'Fama & French (1993) — Common risk factors in stocks and bonds',
+          zh: 'Fama & French（1993）— 股票与债券中的常见风险因子（经典论文）',
+        },
+        url: 'https://www.sciencedirect.com/science/article/abs/pii/0304405X93900235',
+      },
+      {
+        label: {en: 'Jegadeesh & Titman (1993) — Momentum paper', zh: 'Jegadeesh & Titman（1993）— 动量经典论文'},
+        url: 'https://onlinelibrary.wiley.com/doi/abs/10.1111/j.1540-6261.1993.tb04702.x',
+      },
+      {
+        label: {en: 'Ken French — Fama/French benchmark factor definitions', zh: 'Ken French — Fama/French 基准因子的定义'},
+        url: 'https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/f-f_bench_factor.html',
+      },
+      {
+        label: {en: 'Ken French — Momentum factor construction', zh: 'Ken French — 动量因子的构造方法'},
+        url: 'https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library/det_mom_factor.html',
+      },
     ],
   },
   {
     n: 5,
-    level: 'L5+',
+    level: same('L5+'),
     title: {en: 'Exits: Competitions & Platforms', zh: '进阶出口：竞赛与外部平台'},
     intro: {
       en: 'Move from a guided course to external research environments without losing methodological discipline. Bring a documented baseline, a validation plan and a replication notebook; do not begin by chasing a leaderboard.',
@@ -620,7 +681,7 @@ print("OOS", out_of_sample)`,
           {en: String.raw`A simple past-return signal $f=P_1/P_0-1$ can be expressed conceptually as a delayed price ratio followed by cross-sectional ranking. On BRAIN, an educational starting expression is \`rank(close / delay(close, 20) - 1)\`; its meaning depends on the available data, settings and operator definitions.`, zh: String.raw`简单的过去收益信号 $f=P_1/P_0-1$，可以理解为先计算滞后价格比率，再做截面排名。在 BRAIN 上，教学起始表达式可写为 \`rank(close / delay(close, 20) - 1)\`，其含义取决于可用数据、回测设置和算子定义。`},
           {en: 'The expression is a bridge, not a finished alpha. Check universe, delay, neutralisation, decay, truncation, turnover and transaction-cost settings. Read the platform’s current Learn materials and test whether the simulation implements the same timing as your notebook.', zh: '这个表达式只是桥接起点，不是完成的 Alpha。需要检查股票池、滞后、中性化、衰减、截断、换手和交易成本设置，并阅读平台当前 Learn 资料，核对模拟的时间口径是否与 notebook 一致。'},
         ],
-        formula: String.raw`f_{i,t}=\frac{P_{i,t}}{P_{i,t-20}}-1\qquad s_{i,t}=\operatorname{rank}_i(f_{i,t})`,
+        formula: same(String.raw`f_{i,t}=\frac{P_{i,t}}{P_{i,t-20}}-1\qquad s_{i,t}=\operatorname{rank}_i(f_{i,t})`),
         bullets: [
           {en: 'Record expression, simulation settings, date and resulting metrics together.', zh: '把表达式、模拟设置、日期和结果指标一起记录。'},
           {en: 'Compare correlated signals and diversification, not only standalone Sharpe.', zh: '比较信号相关性与分散化，不只看单个 Sharpe。'},
@@ -688,11 +749,32 @@ print("OOS", out_of_sample)`,
       },
     ],
     sources: [
-      {label: 'WorldQuant — International Quant Championship overview', url: 'https://www.worldquant.com/brain/iqc/'},
-      {label: 'WorldQuant — Official IQC guidelines', url: 'https://www.worldquant.com/brain/iqc-guidelines/'},
-      {label: 'WorldQuant — 2026 IQC winners and season conclusion', url: 'https://www.worldquant.com/ideas/worldquant-announces-winners-of-the-2026-international-quant-championship/'},
-      {label: 'Kaggle — Jane Street Real-Time Market Data Forecasting', url: 'https://www.kaggle.com/competitions/jane-street-real-time-market-data-forecasting'},
-      {label: 'Kaggle — Optiver: Trading at the Close', url: 'https://www.kaggle.com/competitions/optiver-trading-at-the-close/overview'},
+      {
+        label: {en: 'WorldQuant — International Quant Championship overview', zh: 'WorldQuant — 国际量化大赛（IQC）概览'},
+        url: 'https://www.worldquant.com/brain/iqc/',
+      },
+      {
+        label: {en: 'WorldQuant — Official IQC guidelines', zh: 'WorldQuant — IQC 官方参赛规则'},
+        url: 'https://www.worldquant.com/brain/iqc-guidelines/',
+      },
+      {
+        label: {en: 'WorldQuant — 2026 IQC winners and season conclusion', zh: 'WorldQuant — 2026 年 IQC 获奖名单与赛季总结'},
+        url: 'https://www.worldquant.com/ideas/worldquant-announces-winners-of-the-2026-international-quant-championship/',
+      },
+      {
+        label: {
+          en: 'Kaggle — Jane Street Real-Time Market Data Forecasting',
+          zh: 'Kaggle — Jane Street 实时行情预测竞赛（Real-Time Market Data Forecasting）',
+        },
+        url: 'https://www.kaggle.com/competitions/jane-street-real-time-market-data-forecasting',
+      },
+      {
+        label: {
+          en: 'Kaggle — Optiver: Trading at the Close',
+          zh: 'Kaggle — Optiver 收盘价预测竞赛（Trading at the Close）',
+        },
+        url: 'https://www.kaggle.com/competitions/optiver-trading-at-the-close/overview',
+      },
     ],
   },
 ];

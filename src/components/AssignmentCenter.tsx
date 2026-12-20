@@ -27,15 +27,13 @@ import {
 } from '@/lib/mistakes';
 import {MathText} from './research/MathText';
 import SupportCard from './SupportCard';
+import EditorLoading from './EditorLoading';
+import {text} from '@/content/localText';
 import {usePyodide} from './pyodide/usePyodide';
 
 const CodeEditor = dynamic(() => import('./CodeEditor'), {
   ssr: false,
-  loading: () => (
-    <div className="h-56 w-full bg-[#1e2530] p-4 font-mono text-sm text-white/50">
-      Loading editor…
-    </div>
-  ),
+  loading: EditorLoading,
 });
 
 type View = 'practice' | 'history' | 'mistakes';
@@ -61,12 +59,13 @@ exec(${JSON.stringify(test.code)}, __qfs_namespace, __qfs_namespace)
 `;
 }
 
+/** The last line of a traceback is the error a learner needs; '' when there is none. */
 function conciseError(error: string): string {
   const lines = error
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
-  return lines.at(-1) ?? 'Python execution error';
+  return lines.at(-1) ?? '';
 }
 
 function formatDate(value: string, locale: string): string {
@@ -90,7 +89,7 @@ export default function AssignmentCenter() {
   const [mistakeFilter, setMistakeFilter] = useState<MistakeFilter>('open');
   const [selectedId, setSelectedId] = useState(ASSIGNMENTS[0].id);
   const [codes, setCodes] = useState<Record<string, string>>(() =>
-    Object.fromEntries(ASSIGNMENTS.map((assignment) => [assignment.id, assignment.starter])),
+    Object.fromEntries(ASSIGNMENTS.map((assignment) => [assignment.id, text(assignment.starter, locale)])),
   );
   const [sessionSeed, setSessionSeed] = useState('anonymous');
   const [userId, setUserId] = useState<string | null>(null);
@@ -137,6 +136,11 @@ export default function AssignmentCenter() {
   const masteredCount = assignmentMistakes.length + quizMistakes.length - openCount;
   const selectedSupport = assignmentSupportNeeded(submissions, selected.id) ||
     (!allPassed && (sessionFailures[selected.id] ?? 0) >= 3);
+  /** Test labels are stored as "Test 1" with every submission; show them in the reader's language. */
+  const testName = (name: string) => {
+    const match = /^Test (\d+)$/.exec(name);
+    return match ? t('testLabel', {n: Number(match[1])}) : name;
+  };
 
   useEffect(() => {
     let seed = `anonymous-${Date.now()}`;
@@ -253,8 +257,8 @@ export default function AssignmentCenter() {
     for (const test of variant.tests) {
       const response = await run(isolatedTestProgram(code, test));
       const actual = response.error
-        ? conciseError(response.error)
-        : response.stdout.trim().split('\n').at(-1)?.trim() || '(no output)';
+        ? conciseError(response.error) || t('executionError')
+        : response.stdout.trim().split('\n').at(-1)?.trim() || t('noOutput');
       nextResults.push({
         name: test.name,
         passed: !response.error && actual === test.expected,
@@ -350,9 +354,9 @@ export default function AssignmentCenter() {
                 disabled={running}
                 className={`min-h-11 w-full cursor-pointer rounded-xl border p-4 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed ${selected.id === assignment.id ? 'border-accent bg-accent-soft/40 shadow-sm' : 'border-navy/10 bg-white hover:border-accent/40'}`}
               >
-                <span className="text-xs font-medium text-accent">L1 · Lesson {assignment.lesson}</span>
-                <span className="mt-1 block font-semibold text-navy">{assignment.title}</span>
-                <span className="mt-1 block text-xs leading-relaxed text-navy/55">{assignment.summary}</span>
+                <span className="text-xs font-medium text-accent">{t('sidebarLabel', {n: assignment.lesson})}</span>
+                <span className="mt-1 block font-semibold text-navy">{text(assignment.title, locale)}</span>
+                <span className="mt-1 block text-xs leading-relaxed text-navy/55">{text(assignment.summary, locale)}</span>
               </button>
             ))}
           </div>
@@ -360,8 +364,8 @@ export default function AssignmentCenter() {
           <section className="min-w-0 rounded-xl border border-navy/10 bg-white p-4 shadow-sm sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="text-xl font-bold text-navy">{selected.title}</h2>
-                <p className="mt-1 text-sm text-navy/60">{variant.description}</p>
+                <h2 className="text-xl font-bold text-navy">{text(selected.title, locale)}</h2>
+                <p className="mt-1 text-sm text-navy/60">{text(variant.description, locale)}</p>
               </div>
               <Link href={selected.reviewPath} className="inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline">
                 {t('reviewLesson')} →
@@ -371,7 +375,9 @@ export default function AssignmentCenter() {
             <div className="mt-5 rounded-lg bg-surface p-4">
               <h3 className="text-sm font-semibold text-navy">{t('instructions')}</h3>
               <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-relaxed text-navy/70">
-                {selected.instructions.map((instruction) => <li key={instruction}>{instruction}</li>)}
+                {selected.instructions.map((instruction, index) => (
+                  <li key={index}>{text(instruction, locale)}</li>
+                ))}
               </ol>
               <p className="mt-3 font-mono text-xs text-accent">{selected.functionSignature}</p>
             </div>
@@ -413,7 +419,7 @@ export default function AssignmentCenter() {
                   {results.map((result, index) => (
                     <div key={`${index}-${result.name}`} className="rounded-lg border border-navy/10 p-3">
                       <div className="flex items-center justify-between gap-3 text-sm">
-                        <span className="font-medium text-navy">{result.name}</span>
+                        <span className="font-medium text-navy">{testName(result.name)}</span>
                         <span className={result.passed ? 'text-green-700' : 'text-red-600'}>
                           {result.passed ? `✓ ${t('passed')}` : `✕ ${t('failed')}`}
                         </span>
@@ -435,7 +441,7 @@ export default function AssignmentCenter() {
                 {saveState === 'saved' ? t('saveSaved') : saveState === 'anon' ? t('saveAnon') : t('saveError')}
               </p>
             )}
-            {selectedSupport && <SupportCard topic={`${selected.title} (${selected.id})`} />}
+            {selectedSupport && <SupportCard topic={`${text(selected.title, locale)} (${selected.id})`} />}
           </section>
         </div>
       )}
@@ -451,17 +457,25 @@ export default function AssignmentCenter() {
             <h2 className="font-semibold text-navy">{t('codeSubmissions')}</h2>
             {submissions.length === 0 ? <p className="mt-3 text-sm text-navy/50">{t('noHistory')}</p> : (
               <div className="mt-3 space-y-3">
-                {submissions.map((submission) => (
-                  <div key={submission.id} className="rounded-lg border border-navy/10 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-medium text-navy">{getAssignment(submission.assignment_id)?.title ?? submission.assignment_id}</span>
-                      <span className={`text-sm font-medium ${submission.passed ? 'text-green-700' : 'text-red-600'}`}>
-                        {submission.passed ? t('passed') : t('failed')}
-                      </span>
+                {submissions.map((submission) => {
+                  const assignment = getAssignment(submission.assignment_id);
+                  const variant = assignment?.variants.find((item) => item.id === submission.variant);
+                  return (
+                    <div key={submission.id} className="rounded-lg border border-navy/10 p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-medium text-navy">
+                          {assignment ? text(assignment.title, locale) : submission.assignment_id}
+                        </span>
+                        <span className={`text-sm font-medium ${submission.passed ? 'text-green-700' : 'text-red-600'}`}>
+                          {submission.passed ? t('passed') : t('failed')}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-navy/45">
+                        {formatDate(submission.created_at, locale)} · {t('variantLabel')}: {variant ? text(variant.description, locale) : submission.variant}
+                      </p>
                     </div>
-                    <p className="mt-1 text-xs text-navy/45">{formatDate(submission.created_at, locale)} · {t('variantLabel')}: {submission.variant}</p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </section>
@@ -523,7 +537,7 @@ export default function AssignmentCenter() {
                       <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${mistake.mastered ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-900'}`}>
                         {mistake.mastered ? t('mastered') : t('needsReview')}
                       </span>
-                      <h2 className="mt-2 font-semibold text-navy">{assignment.title}</h2>
+                      <h2 className="mt-2 font-semibold text-navy">{text(assignment.title, locale)}</h2>
                     </div>
                     <div className="flex flex-wrap gap-3">
                       <button type="button" onClick={() => practiceAgain(assignment.id)} className="min-h-11 cursor-pointer rounded-full border border-navy/15 px-4 py-2 text-sm text-navy hover:border-accent hover:text-accent">
@@ -538,12 +552,12 @@ export default function AssignmentCenter() {
                   <div className="mt-3 space-y-2">
                     {failed.test_results.filter((result) => !result.passed).map((result, index) => (
                       <div key={`${index}-${result.name}`} className="rounded-lg bg-red-50 p-3 text-xs">
-                        <p className="font-medium text-red-900">{result.name}</p>
+                        <p className="font-medium text-red-900">{testName(result.name)}</p>
                         <p className="mt-1 font-mono text-red-800">{t('expected')}: {result.expected} · {t('actual')}: {result.actual}</p>
                       </div>
                     ))}
                   </div>
-                  {!mistake.mastered && mistake.failureCount >= 3 && <SupportCard topic={`${assignment.title} (${assignment.id})`} />}
+                  {!mistake.mastered && mistake.failureCount >= 3 && <SupportCard topic={`${text(assignment.title, locale)} (${assignment.id})`} />}
                 </section>
               );
             })}

@@ -10,6 +10,7 @@ import {useQuizAttempt} from '../trading/useQuizAttempt';
 import {researchQuizIndex} from '@/content/quizzes';
 import {RUN_TIMEOUT_MS} from '../pyodide/pyodideClient';
 import {usePyodide} from '../pyodide/usePyodide';
+import EditorLoading from '../EditorLoading';
 import type {LocalText, ResearchQuestion} from '@/content/research-math';
 import type {
   ResearchCodeStep,
@@ -19,11 +20,7 @@ import type {
 
 const CodeEditor = dynamic(() => import('../CodeEditor'), {
   ssr: false,
-  loading: () => (
-    <div className="flex h-56 items-center justify-center bg-[#1e2530] p-4 font-mono text-sm text-white/60">
-      Loading editor…
-    </div>
-  ),
+  loading: EditorLoading,
 });
 
 const text = (value: LocalText, locale: string) => locale === 'zh' ? value.zh : value.en;
@@ -268,7 +265,7 @@ function MomentumCodeStep({sectionId, step, code, locale, onCodeChange, onPassCh
   };
 
   const reset = () => {
-    updateCode(step.starter);
+    updateCode(text(step.starter, locale));
     setShowHint(false);
   };
 
@@ -336,14 +333,18 @@ function MomentumCodeStep({sectionId, step, code, locale, onCodeChange, onPassCh
       {showHint && <p className="rounded-md bg-amber-50 p-3 text-sm leading-6 text-amber-900"><MathText text={text(step.hint, locale)} /></p>}
       <details className="rounded-md border border-navy/10 bg-white px-4 py-3 text-sm">
         <summary className="min-h-6 cursor-pointer font-medium text-navy/70">{zh ? '参考解答（先自己尝试）' : 'Reference solution (try first)'}</summary>
-        <pre className="mt-3 overflow-x-auto rounded bg-[#1e2530] p-4 font-mono text-xs leading-5 text-white/90">{step.solution}</pre>
+        <pre className="mt-3 overflow-x-auto rounded bg-[#1e2530] p-4 font-mono text-xs leading-5 text-white/90">{text(step.solution, locale)}</pre>
       </details>
     </section>
   );
 }
 
-function starterCodes(course: Course) {
-  return Object.fromEntries(course.sections.filter((section) => section.code).map((section) => [section.id, section.code!.starter]));
+function starterCodes(course: Course, locale: string) {
+  return Object.fromEntries(
+    course.sections
+      .filter((section) => section.code)
+      .map((section) => [section.id, text(section.code!.starter, locale)]),
+  );
 }
 
 export default function ResearchElectiveCourse({course}: {course: Course}) {
@@ -352,7 +353,7 @@ export default function ResearchElectiveCourse({course}: {course: Course}) {
   const [active, setActive] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [checked, setChecked] = useState<Record<string, boolean>>({});
-  const [codes, setCodes] = useState<Record<string, string>>(() => starterCodes(course));
+  const [codes, setCodes] = useState<Record<string, string>>(() => starterCodes(course, locale));
   const [codePassed, setCodePassed] = useState<Record<string, boolean>>({});
   const [resetVersion, setResetVersion] = useState(0);
   const section = course.sections[active];
@@ -404,7 +405,7 @@ export default function ResearchElectiveCourse({course}: {course: Course}) {
     setAnswers({});
     setChecked({});
     setCodePassed({});
-    setCodes(starterCodes(course));
+    setCodes(starterCodes(course, locale));
     setResetVersion((version) => version + 1);
     setActive(0);
   };
@@ -443,7 +444,7 @@ export default function ResearchElectiveCourse({course}: {course: Course}) {
 
       <article id={section.id} className="scroll-mt-24 overflow-hidden rounded-xl border border-navy/10 bg-white shadow-sm">
         <header className="border-b border-navy/10 bg-navy px-5 py-5 text-white sm:px-7">
-          <p className="text-xs font-semibold uppercase tracking-wider text-white/65">{zh ? `第 ${course.n} 层 · ${course.level}` : `Layer ${course.n} · ${course.level}`}</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-white/65">{zh ? `第 ${course.n} 层 · ${course.level.zh}` : `Layer ${course.n} · ${course.level.en}`}</p>
           <h2 className="mt-1 text-xl font-bold">{text(section.title, locale)}</h2>
         </header>
         <div className="space-y-5 p-5 sm:p-7">
@@ -454,7 +455,7 @@ export default function ResearchElectiveCourse({course}: {course: Course}) {
           </div>
           {section.formula && (
             <div className="max-w-full overflow-x-auto rounded-lg border border-accent/20 bg-accent-soft/60 px-4 py-3 text-sm text-navy">
-              <TeX tex={section.formula} display />
+              <TeX tex={text(section.formula, locale)} display />
             </div>
           )}
           {section.bullets && (
@@ -472,7 +473,7 @@ export default function ResearchElectiveCourse({course}: {course: Course}) {
               key={`${section.id}-${resetVersion}`}
               sectionId={section.id}
               step={section.code}
-              code={codes[section.id] ?? section.code.starter}
+              code={codes[section.id] ?? text(section.code.starter, locale)}
               locale={locale}
               onCodeChange={(value) => {
                 setCodes((previous) => ({...previous, [section.id]: value}));
@@ -560,7 +561,7 @@ export default function ResearchElectiveCourse({course}: {course: Course}) {
         <h2 className="font-semibold text-navy">{zh ? '教学依据与延伸阅读' : 'Teaching references & further reading'}</h2>
         <ul className="mt-3 space-y-2">
           {course.sources.map((source) => (
-            <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer" className="inline-flex min-h-8 items-center text-accent hover:underline">{source.label} ↗</a></li>
+            <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer" className="inline-flex min-h-8 items-center text-accent hover:underline">{text(source.label, locale)} ↗</a></li>
           ))}
         </ul>
         <p className="mt-3 text-xs leading-5 text-navy/50">{zh ? '课程中的微型数据用于方法教学，不构成投资建议或可交易结论。外部平台规则与资料可能更新，请以官方最新说明为准。' : 'Tiny datasets are for methodological education, not investment advice or tradable conclusions. External platform rules and materials may change; consult the latest official guidance.'}</p>

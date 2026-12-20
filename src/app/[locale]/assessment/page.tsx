@@ -1,7 +1,7 @@
 'use client';
 
 import {useState, useSyncExternalStore} from 'react';
-import {useTranslations} from 'next-intl';
+import {useLocale, useTranslations} from 'next-intl';
 import {Link} from '@/i18n/navigation';
 import {
   PLACEMENT_STORAGE_KEY,
@@ -10,6 +10,8 @@ import {
   scorePlacement,
   type PlacementResult,
 } from '@/content/assessment';
+import {quizText} from '@/content/quizzes';
+import {TRACK_NAME_KEY} from '@/lib/tracks';
 
 /* The last result is kept in this browser only. React reads it as an external
    store: the snapshot is cached per stored text, as useSyncExternalStore
@@ -48,6 +50,8 @@ const noPlacementHistory = () => null;
 
 export default function AssessmentPage() {
   const t = useTranslations('assessment');
+  const tt = useTranslations('tracks');
+  const locale = useLocale();
   const [started, setStarted] = useState(false);
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
@@ -116,14 +120,7 @@ export default function AssessmentPage() {
 
   /* ---------- Result ---------- */
   if (result) {
-    const trackName =
-      result.track === 'trading'
-        ? 'Trading'
-        : result.track === 'research'
-          ? 'Research'
-          : result.track === 'coding'
-            ? 'Coding'
-            : 'All';
+    const trackName = result.track === 'all' ? t('trackAll') : tt(TRACK_NAME_KEY[result.track]);
     const start = placementStart(result);
     return (
       <div className="mx-auto max-w-xl">
@@ -141,8 +138,7 @@ export default function AssessmentPage() {
             <p className="mt-2 text-navy/60">{t('englishNote')}</p>
           )}
           <p className="mt-3 text-xs text-navy/45">
-            {t('scoresNote')} F {result.scores.finance}/4 · P {result.scores.programming}/4 · Q{' '}
-            {result.scores.quant}/3
+            {t('scoresNote')} {t('scoreDetail', result.scores)}
           </p>
         </div>
         <div className="mt-6 flex flex-wrap gap-3">
@@ -186,7 +182,7 @@ export default function AssessmentPage() {
       </div>
 
       <h2 className="mt-6 text-lg font-semibold leading-relaxed text-navy">
-        {question.q}
+        {quizText(question.q, locale)}
       </h2>
       <div className="mt-5 space-y-2.5">
         {question.options.map((option, i) => (
@@ -195,7 +191,7 @@ export default function AssessmentPage() {
             onClick={() => pick(i)}
             className="w-full rounded-xl border border-navy/12 bg-white px-4 py-3 text-left text-sm text-navy/85 shadow-sm transition hover:border-accent hover:text-navy"
           >
-            {option}
+            {quizText(option, locale)}
           </button>
         ))}
       </div>

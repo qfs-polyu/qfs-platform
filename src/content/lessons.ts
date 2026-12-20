@@ -1,6 +1,7 @@
 /**
- * M1 coding lessons — L1 batch (lessons 1-5), content adapted from the TRAE
- * design (reviewed & adopted 2026-11-19). English content per plan §4.6.
+ * Coding lessons — lessons 1-5 adapted from the TRAE design (reviewed &
+ * adopted 2026-11-19), lessons 6-8 added later. This file holds the English
+ * text; the Chinese for every lesson is in lessons-zh.ts.
  * Pedagogy: no forward references (functions only from lesson 3; no `if` in
  * lesson 2), decimal-return convention throughout, hints give concepts not code.
  */

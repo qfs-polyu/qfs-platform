@@ -344,7 +344,7 @@ export default function ResearchMathCourse() {
           {RESEARCH_MATH_SOURCES.map((source) => (
             <li key={source.url}>
               <a href={source.url} target="_blank" rel="noreferrer" className="text-accent hover:underline">
-                {source.label} ↗
+                {text(source.label, locale)} ↗
               </a>
             </li>
           ))}

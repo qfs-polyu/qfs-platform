@@ -6,8 +6,11 @@ import {useLocale, useTranslations} from 'next-intl';
 import {Link} from '@/i18n/navigation';
 import {createClient} from '@/lib/supabase/browser';
 import type {Lesson, LessonStep} from '@/content/lessons';
+import {CODE_LESSONS} from '@/content/curriculum';
 import {LESSONS_ZH} from '@/content/lessons-zh';
 import {LESSON_STEP_GUIDES} from '@/content/lesson-step-guides';
+import {text} from '@/content/localText';
+import EditorLoading from './EditorLoading';
 import {RUN_TIMEOUT_MS} from './pyodide/pyodideClient';
 import {usePyodide} from './pyodide/usePyodide';
 
@@ -21,6 +24,7 @@ function localizeStep(lessonN: number, step: LessonStep, idx: number, locale: st
     title: zh.title ?? step.title,
     explain: zh.explain ?? step.explain,
     starter: zh.starter ?? step.starter,
+    example: zh.example ?? step.example,
     hint: zh.hint ?? step.hint,
     exampleNotes: zh.exampleNotes ?? step.exampleNotes
   };
@@ -28,11 +32,7 @@ function localizeStep(lessonN: number, step: LessonStep, idx: number, locale: st
 
 const CodeEditor = dynamic(() => import('./CodeEditor'), {
   ssr: false,
-  loading: () => (
-    <div className="h-56 w-full bg-[#1e2530] p-4 font-mono text-sm text-white/50">
-      Loading editor…
-    </div>
-  )
+  loading: EditorLoading
 });
 
 /* Lenient answer matching: "correct answer passes".
@@ -341,7 +341,7 @@ export default function StepCourse({lesson}: {lesson: Lesson}) {
       <div className="rounded-xl border border-navy/10 bg-white p-8 text-center shadow-sm">
         <div className="text-3xl">🎉</div>
         <h2 className="mt-3 text-lg font-bold text-navy">{t('completed')}</h2>
-        <p className="mt-1 text-sm text-navy/60">{lesson.title}</p>
+        <p className="mt-1 text-sm text-navy/60">{text(CODE_LESSONS[lesson.n - 1].title, locale)}</p>
         {saveState === 'saved' && (
           <p className="mt-3 text-xs text-green-700">✓ {t('progressSaved')}</p>
         )}
@@ -360,7 +360,7 @@ export default function StepCourse({lesson}: {lesson: Lesson}) {
           onClick={() => {
             setDone(false);
             setStepIndex(0);
-            setCodes(lesson.steps.map((s) => s.starter));
+            setCodes(lesson.steps.map((s, i) => localizeStep(lesson.n, s, i, locale).starter));
             resetStepUi();
           }}
           className="mt-5 rounded-full bg-navy px-5 py-2 text-sm font-medium text-white hover:bg-navy/90"
@@ -478,7 +478,7 @@ export default function StepCourse({lesson}: {lesson: Lesson}) {
         <div className="overflow-hidden rounded-xl border border-navy/10 shadow-sm">
           <div className="flex items-center justify-between bg-navy px-4 py-2 text-xs text-white/80">
             <span>lesson_{lesson.n}_step_{stepIndex + 1}.py</span>
-            <span>{state === 'ready' ? 'Python 3 (in-browser)' : '…'}</span>
+            <span>{state === 'ready' ? t('runtimeLabel') : '…'}</span>
           </div>
           <CodeEditor
             key={`${lesson.n}-${stepIndex}`}

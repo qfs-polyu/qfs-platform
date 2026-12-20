@@ -27,19 +27,37 @@ def execute(reference, test_code):
         return stdout.getvalue().strip(), traceback.format_exc(limit=1)
 
 
+def code_only(source):
+    """A program with its comments removed: the two languages must share it."""
+    return "\n".join(line.split("#", 1)[0].rstrip() for line in source.splitlines())
+
+
 def main():
     assignments = json.load(sys.stdin)["assignments"]
     failures = []
     test_count = 0
     variant_count = 0
     assignment_ids = []
+    languages = ("en", "zh")
 
     for assignment in assignments:
         assignment_id = assignment.get("id", "")
         assignment_ids.append(assignment_id)
-        for field in ("title", "summary", "functionSignature", "starter", "reference", "reviewPath"):
+        for field in ("functionSignature", "reference", "reviewPath"):
             if not assignment.get(field, "").strip():
                 failures.append((assignment_id, f"EMPTY {field}", "non-empty content", ""))
+        # shown to learners: every one of these must exist in both languages
+        for field in ("title", "summary", "starter"):
+            for language in languages:
+                if not assignment.get(field, {}).get(language, "").strip():
+                    failures.append((assignment_id, f"EMPTY {field}.{language}", "non-empty content", ""))
+        for index, instruction in enumerate(assignment.get("instructions", [])):
+            for language in languages:
+                if not instruction.get(language, "").strip():
+                    failures.append((assignment_id, f"EMPTY instructions[{index}].{language}", "non-empty content", ""))
+        starter = assignment.get("starter", {})
+        if "en" in starter and "zh" in starter and code_only(starter["en"]) != code_only(starter["zh"]):
+            failures.append((assignment_id, "STARTER", "the same code in both languages", "only comments may differ"))
         if assignment.get("lesson") not in (1, 2, 3, 4, 5):
             failures.append((assignment_id, "LESSON", "an L1 lesson from 1 to 5", assignment.get("lesson")))
 
@@ -50,8 +68,9 @@ def main():
 
         for variant in variants:
             key = f"{assignment_id}/{variant.get('id', '')}"
-            if not variant.get("description", "").strip():
-                failures.append((key, "DESCRIPTION", "non-empty description", ""))
+            for language in languages:
+                if not variant.get("description", {}).get(language, "").strip():
+                    failures.append((key, f"DESCRIPTION {language}", "non-empty description", ""))
             tests = variant.get("tests", [])
             if not tests:
                 failures.append((key, "TEST COUNT", "at least one test", 0))

@@ -37,7 +37,7 @@ export default async function MarketBasicsPage({
                 {i + 1}
               </span>
               <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-700">
-                Live
+                {tt('live')}
               </span>
             </div>
             <h2 className="mt-3 text-lg font-bold text-navy group-hover:text-accent">

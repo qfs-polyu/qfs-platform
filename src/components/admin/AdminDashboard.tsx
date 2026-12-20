@@ -161,7 +161,7 @@ export default function AdminDashboard() {
             return (
               <div key={n} className="flex items-center gap-3 text-sm">
                 <span className="w-14 shrink-0 text-navy/60">
-                  {t('lessonLabel')} {n}
+                  {t('lessonLabel', {n})}
                 </span>
                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-navy/10">
                   <div

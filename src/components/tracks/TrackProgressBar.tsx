@@ -1,7 +1,8 @@
 'use client';
 
 import {useTranslations} from 'next-intl';
-import {TRACK_COLOR, TRACK_HINT_KEY, type Track} from '@/components/progress/LevelStatus';
+import {TRACK_COLOR} from '@/components/progress/LevelStatus';
+import {TRACK_HINT_KEY, type Track} from '@/lib/tracks';
 import {useLearningProgress} from '@/components/progress/useLearningProgress';
 
 /** In-track progress bar shown at the bottom of each track page. */

@@ -1,5 +1,6 @@
 import {getTranslations, setRequestLocale} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
+import {TRACK_NAME_KEY} from '@/lib/tracks';
 
 export default async function LearnPage({
   params
@@ -9,25 +10,26 @@ export default async function LearnPage({
   const {locale} = await params;
   setRequestLocale(locale);
   const t = await getTranslations('learn');
+  const tt = await getTranslations('tracks');
 
   const tracks = [
     {
       href: '/learn/trading',
-      title: 'Trading',
+      title: tt(TRACK_NAME_KEY.trading),
       desc: t('tradingDesc'),
-      badge: '5 stages'
+      badge: t('tradingBadge')
     },
     {
       href: '/learn/research',
-      title: 'Research',
+      title: tt(TRACK_NAME_KEY.research),
       desc: t('researchDesc'),
-      badge: '5 layers'
+      badge: t('researchBadge')
     },
     {
       href: '/learn/code',
-      title: 'Coding',
+      title: tt(TRACK_NAME_KEY.coding),
       desc: t('codeDesc'),
-      badge: '8 lessons'
+      badge: t('codeBadge')
     }
   ];
 

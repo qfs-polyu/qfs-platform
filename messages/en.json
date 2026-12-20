@@ -33,12 +33,21 @@
     "lessonLabel": "Lesson",
     "tradingDesc": "From reading quotes, order books and trading apps to simulated trading, strategy tuning, and an overview of automated & high-frequency trading systems.",
     "researchDesc": "From what factor mining is, through the math and finance basics, to a full classic-factor workflow, paper replication and competitions.",
-    "codeDesc": "Hands-on Python & pandas with auto-graded assignments — everything in-site, no external links."
+    "codeDesc": "Hands-on Python & pandas with auto-graded assignments — everything in-site, no external links.",
+    "tradingBadge": "5 stages",
+    "researchBadge": "5 layers",
+    "codeBadge": "8 lessons",
+    "unitStage": "Stage {n}: {title}",
+    "unitLayer": "Layer {n}: {title}",
+    "unitLesson": "Lesson {n}: {title}",
+    "unitExtension": "Extension",
+    "unitLive": "Live"
   },
   "trading": {
     "title": "Trading Track",
     "subtitle": "Five stages: Stages 1–4 form the main line (each gated by the previous quiz); Stage 5 is a knowledge extension.",
     "level": "Levels",
+    "extensionTag": "Extension",
     "openCandles": "Open the Candlestick Reader",
     "live": "Live",
     "openIndicators": "Indicator Lab",
@@ -50,12 +59,14 @@
   "research": {
     "title": "Research Track",
     "subtitle": "Five layers: from concept to a complete workflow, then paper replication and competition exits.",
-    "backToLearn": "Back to Learning"
+    "backToLearn": "Back to Learning",
+    "backToTrack": "Back to Research Track"
   },
   "code": {
     "title": "Coding Track",
     "subtitle": "8 lessons covering L1–L3. Step-by-step courses with auto-graded assignments, fully in-site.",
     "lesson": "Lesson",
+    "topicLabel": "Topic",
     "assignmentLabel": "Assignment (auto-graded)",
     "live": "Live now",
     "backToLearn": "Back to Learning"
@@ -120,7 +131,15 @@
     "score": "Score",
     "yourAnswer": "Your answer",
     "correctAnswer": "Correct answer",
-    "explanation": "Explanation"
+    "explanation": "Explanation",
+    "testLabel": "Test {n}",
+    "sidebarLabel": "L1 · Lesson {n}",
+    "noOutput": "(no output)",
+    "executionError": "Python execution error"
+  },
+  "editor": {
+    "ariaLabel": "Python code editor",
+    "hint": "Auto-close brackets · Python auto-indent · Tab / Shift+Tab to indent"
   },
   "leaderboard": {
     "title": "Leaderboard",
@@ -147,6 +166,7 @@
     "loadingRuntime": "Loading Python runtime (~10MB first time, cached afterwards)…",
     "runtimeError": "Failed to load the Python runtime",
     "retryLoad": "Retry loading",
+    "runtimeLabel": "Python 3 (in-browser)",
     "timeoutHint": "The program was stopped after {seconds} seconds, usually because a loop never ends. Check the loop's exit condition and run again.",
     "completed": "Lesson completed!",
     "restart": "Restart",
@@ -206,8 +226,10 @@
     "reasonL2": "Your coding is solid enough for L2. Its market and trading content is still being built, so start with the L0 market content and use the L1 assignments to fill any gaps.",
     "reasonL3": "Finance, coding and quant concepts all check out — jump straight into your first backtest at L3.",
     "trackInterest": "The track that interests you most",
-    "englishNote": "If English materials feel hard: the in-site glossary gives Chinese definitions, and Q&A plus workshops run in Chinese.",
+    "englishNote": "If English materials feel hard: everything on the platform is also available in Chinese — switch language at any time. Q&A and workshops run in Chinese.",
     "scoresNote": "Section scores",
+    "scoreDetail": "Finance {finance}/4 · Programming {programming}/4 · Quant {quant}/3",
+    "trackAll": "All",
     "startL0": "Start at L0: Know Quant & Markets",
     "startL1": "Start at L1: Lesson 1",
     "startL2": "Start with the L0 market content (L2 is being built)",
@@ -238,7 +260,9 @@
     "quizTitle": "Reading quiz",
     "quizCheck": "Check answers",
     "quizCorrect": "Correct!",
-    "quizWrong": "Think again —"
+    "quizWrong": "Think again —",
+    "stockName": "Tencent",
+    "daily": "Daily"
   },
   "indicators": {
     "title": "Indicator Lab",
@@ -249,7 +273,9 @@
     "tKDJ": "KDJ",
     "formulaLabel": "How it's calculated",
     "exampleLabel": "Worked on the latest real data",
-    "signalsLabel": "Reading the signals"
+    "signalsLabel": "Reading the signals",
+    "stockName": "Tencent",
+    "daily": "Daily"
   },
   "foundations": {
     "title": "Quant Foundations",
@@ -267,6 +293,9 @@
     "trading": "quizzes",
     "research": "layers",
     "coding": "lessons",
+    "nameTrading": "Trading",
+    "nameResearch": "Research",
+    "nameCoding": "Coding",
     "hintTrading": "A quiz counts once every question in it has been answered correctly; stages 2 onward open later.",
     "hintResearch": "A layer counts once every self-check question in it has been answered correctly.",
     "hintCoding": "A lesson counts once you reach its last step; passing L1 also needs all five assignments."

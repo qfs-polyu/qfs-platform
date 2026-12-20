@@ -1,17 +1,17 @@
 'use client';
 
 import {useEffect, useState} from 'react';
-import {useTranslations} from 'next-intl';
+import {useLocale, useTranslations} from 'next-intl';
 import {Link} from '@/i18n/navigation';
 import {createClient} from '@/lib/supabase/browser';
 import {LEVELS} from '@/content/curriculum';
+import {text} from '@/content/localText';
 import {
   TRACK_COLOR,
-  TRACK_HINT_KEY,
   LevelStatusPill,
   levelCircleClass,
-  type Track,
 } from '@/components/progress/LevelStatus';
+import {TRACK_HINT_KEY, TRACK_NAME_KEY, type Track} from '@/lib/tracks';
 import {useLearningProgress} from '@/components/progress/useLearningProgress';
 
 const TRACKS: Track[] = ['trading', 'research', 'coding'];
@@ -20,6 +20,7 @@ export default function MePage() {
   const t = useTranslations('me');
   const tt = useTranslations('tracks');
   const ta = useTranslations('auth');
+  const locale = useLocale();
   const {state, signedIn, progress} = useLearningProgress();
   const [email, setEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -80,14 +81,14 @@ export default function MePage() {
                       >
                         {level.id}
                       </span>
-                      <span className="text-navy/85">{level.topic}</span>
+                      <span className="text-navy/85">{text(level.topic, locale)}</span>
                       {item && <LevelStatusPill level={item} />}
                       {current && (
                         <span className="text-xs font-medium text-accent">{t('currentHint')}</span>
                       )}
                       <span className="w-full pl-8 text-xs text-navy/45">
                         {t('gateLabel')}
-                        {level.gate}
+                        {text(level.gate, locale)}
                       </span>
                     </li>
                   );
@@ -107,7 +108,7 @@ export default function MePage() {
                   <div className="flex items-center justify-between text-sm">
                     <span className="flex items-center gap-2 font-medium text-navy">
                       <span className={`h-2.5 w-2.5 rounded-full ${TRACK_COLOR[track]}`} />
-                      {track === 'trading' ? 'Trading' : track === 'research' ? 'Research' : 'Coding'}
+                      {tt(TRACK_NAME_KEY[track])}
                     </span>
                     <span className="text-navy/60">
                       {done} / {total} {tt(track)}
