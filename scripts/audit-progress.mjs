@@ -72,7 +72,8 @@ assert.deepEqual(fresh.tracks, {
   trading: {done: 0, total: 3}, research: {done: 0, total: 5}, coding: {done: 0, total: 8},
 }, 'every track has a measurable total');
 assert.deepEqual(gate(fresh, 'L0'), {passed: false, done: 0, total: 9, automated: true}, 'L0 counts the nine quiz questions');
-assert.deepEqual(gate(fresh, 'L1'), {passed: false, done: 0, total: 5, automated: true}, 'L1 counts the five assignments');
+assert.deepEqual(gate(fresh, 'L1'), {passed: false, done: 0, total: 5, automated: true}, 'L1 counts its five assignments');
+assert.deepEqual(gate(fresh, 'L3'), {passed: false, done: 0, total: 3, automated: true}, 'L3 counts its three assignments');
 assert.equal(gate(fresh, 'L2').automated, false, 'L2 has no automatic gate yet');
 assert.deepEqual(units(fresh, 'L0'), ['not_started']);
 assert.deepEqual(units(fresh, 'L1'), only('not_started', 5));
@@ -144,6 +145,10 @@ assert.equal(statuses(placed('L2')).L3, 'locked', 'a placement below L3 does not
 
 // ---- L1: lessons 1-5 light up, five assignments open the gate ---------------
 const {ASSIGNMENTS} = require(path.join(root, 'src/content/assignments.ts'));
+const l1Assignments = ASSIGNMENTS.filter((assignment) => assignment.level === 'L1');
+const l3Assignments = ASSIGNMENTS.filter((assignment) => assignment.level === 'L3');
+assert.deepEqual(l1Assignments.map((assignment) => assignment.lesson), [1, 2, 3, 4, 5], 'the five L1 assignments belong to lessons 1-5');
+assert.deepEqual(l3Assignments.map((assignment) => assignment.lesson), [6, 7, 8], 'the three L3 assignments belong to lessons 6-8');
 const l0Attempts = L0_QUIZZES.flatMap((quizId) => [correct(quizId, [0, 1, 2])]);
 const oneLesson = computeLearningProgress({...empty, completedLessons: [1]});
 assert.deepEqual(units(oneLesson, 'L1'), ['passed', ...only('not_started', 4)]);
@@ -152,45 +157,73 @@ assert.equal(oneLesson.tracks.coding.done, 1);
 
 const fourAssignments = computeLearningProgress({
   ...empty,
-  submissions: ASSIGNMENTS.slice(0, 4).map((assignment) => submission(assignment.id, true)),
+  submissions: l1Assignments.slice(0, 4).map((assignment) => submission(assignment.id, true)),
 });
 assert.deepEqual(gate(fourAssignments, 'L1'), {passed: false, done: 4, total: 5, automated: true});
 assert.equal(statuses(fourAssignments).L1, 'in_progress');
 
-const passedSubmissions = ASSIGNMENTS.map((assignment) => submission(assignment.id, true));
+const l1Passed = l1Assignments.map((assignment) => submission(assignment.id, true));
 const allAssignments = computeLearningProgress({
   ...empty,
   quizAttempts: l0Attempts,
-  submissions: [...passedSubmissions, submission(ASSIGNMENTS[0].id, false, '2026-12-03T09:00:00Z')],
+  submissions: [...l1Passed, submission(l1Assignments[0].id, false, '2026-12-03T09:00:00Z')],
 });
 assert.deepEqual(gate(allAssignments, 'L1'), {passed: true, done: 5, total: 5, automated: true}, 'an assignment stays passed once it has passed');
 assert.equal(statuses(allAssignments).L1, 'passed');
 assert.equal(statuses(allAssignments).L3, 'available', 'passing L1 unlocks L3');
 assert.equal(allAssignments.currentLevelId, 'L3');
 
-// ---- L3: lessons 6-8 report progress, but the gate has no assignment yet ---
+// ---- L3: lessons 6-8 light up, three assignments open the gate --------------
 const backtest = computeLearningProgress({
   ...empty,
   completedLessons: [5, 6, 8],
   quizAttempts: l0Attempts,
-  submissions: passedSubmissions,
+  submissions: l1Passed,
 });
 assert.deepEqual(units(backtest, 'L3'), ['passed', 'not_started', 'passed', 'unavailable']);
-assert.deepEqual(gate(backtest, 'L3'), {passed: false, done: 2, total: 3, automated: false}, 'only units that exist are counted');
+assert.deepEqual(gate(backtest, 'L3'), {passed: false, done: 0, total: 3, automated: true}, 'finished lessons do not count towards the gate');
 assert.equal(statuses(backtest).L3, 'in_progress');
 assert.equal(backtest.currentLevelId, 'L3');
 assert.equal(backtest.tracks.coding.done, 3);
+
+const twoOfThree = computeLearningProgress({
+  ...empty,
+  quizAttempts: l0Attempts,
+  submissions: [...l1Passed, ...l3Assignments.slice(0, 2).map((assignment) => submission(assignment.id, true))],
+});
+assert.deepEqual(gate(twoOfThree, 'L3'), {passed: false, done: 2, total: 3, automated: true});
+assert.equal(statuses(twoOfThree).L3, 'in_progress');
+assert.equal(twoOfThree.currentLevelId, 'L3', 'the pointer stays on L3 until its gate is passed');
+
+const earlyL3 = computeLearningProgress({
+  ...empty,
+  submissions: l3Assignments.map((assignment) => submission(assignment.id, true)),
+});
+assert.equal(statuses(earlyL3).L3, 'passed', 'L3 is passed once its own gate is met, even while L0 and L1 are not');
+assert.equal(earlyL3.currentLevelId, 'L0', 'the pointer still starts at the first unfinished level');
+assert.deepEqual(gate(earlyL3, 'L1'), {passed: false, done: 0, total: 5, automated: true}, 'the L3 assignments do not count towards L1');
+
+const l3Passed = [
+  ...l1Passed,
+  ...l3Assignments.map((assignment) => submission(assignment.id, true)),
+  submission(l3Assignments[2].id, false, '2026-12-04T09:00:00Z'),
+];
+const allGates = computeLearningProgress({...empty, quizAttempts: l0Attempts, submissions: l3Passed});
+assert.deepEqual(gate(allGates, 'L3'), {passed: true, done: 3, total: 3, automated: true}, 'L3 opens when each of its three assignments has passed once');
+assert.equal(statuses(allGates).L3, 'passed', 'a later failed attempt does not take the gate back');
+assert.equal(allGates.currentLevelId, null, 'no automated gate is left to point at');
 
 // ---- every automated gate cleared -------------------------------------------
 const everything = computeLearningProgress({
   ...empty,
   completedLessons: [1, 2, 3, 4, 5, 6, 7, 8],
-  submissions: passedSubmissions,
+  submissions: [...l1Passed, ...l3Assignments.map((assignment) => submission(assignment.id, true))],
   quizAttempts: L0_QUIZZES.flatMap((quizId) => [correct(quizId, [0, 1, 2])]),
 });
 assert.equal(statuses(everything).L0, 'passed');
 assert.equal(statuses(everything).L1, 'passed');
-assert.equal(everything.currentLevelId, null, 'a level whose content is complete does not hold the pointer even though its gate is not automated');
+assert.equal(statuses(everything).L3, 'passed');
+assert.equal(everything.currentLevelId, null, 'the pointer is released once every automated gate is cleared');
 assert.deepEqual(everything.tracks, {trading: {done: 3, total: 3}, research: {done: 0, total: 5}, coding: {done: 8, total: 8}});
 
 // ---- Research: a layer lights up when every self-check question is right ----
@@ -271,8 +304,10 @@ assert.deepEqual(badge(sevenOfNine, 'L0'), {key: 'inProgress', done: 7, total: 9
 assert.deepEqual(badge(eightOfNine, 'L0'), {key: 'passed', done: 8, total: 9});
 assert.deepEqual(badge(fresh, 'L1'), {key: 'locked', done: 0, total: 5});
 assert.deepEqual(badge(fresh, 'L2'), {key: 'upcoming', done: 0, total: 0});
-assert.deepEqual(badge(backtest, 'L3'), {key: 'inProgress', done: 2, total: 3});
+assert.deepEqual(badge(backtest, 'L3'), {key: 'inProgress', done: 0, total: 3});
+assert.deepEqual(badge(twoOfThree, 'L3'), {key: 'inProgress', done: 2, total: 3});
+assert.deepEqual(badge(allGates, 'L3'), {key: 'passed', done: 3, total: 3});
 assert.deepEqual(badge(reading, 'L5'), {key: 'contentComplete', done: 2, total: 2}, 'finished content behind a manual gate gets its own label');
 
-console.log('Audited learning progress: new learner, L0 quizzes, L1 assignments, L3 lessons, Research layers');
+console.log('Audited learning progress: new learner, L0 quizzes, L1 and L3 assignments, lessons, Research layers');
 console.log('Validated the unlock chain, placement skip, stale-attempt cutoff and track totals');

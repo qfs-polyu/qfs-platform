@@ -58,8 +58,12 @@ def main():
         starter = assignment.get("starter", {})
         if "en" in starter and "zh" in starter and code_only(starter["en"]) != code_only(starter["zh"]):
             failures.append((assignment_id, "STARTER", "the same code in both languages", "only comments may differ"))
-        if assignment.get("lesson") not in (1, 2, 3, 4, 5):
-            failures.append((assignment_id, "LESSON", "an L1 lesson from 1 to 5", assignment.get("lesson")))
+        if assignment.get("lesson") not in range(1, 9):
+            failures.append((assignment_id, "LESSON", "a lesson from 1 to 8", assignment.get("lesson")))
+        # lessons 1-5 sit behind the L1 gate, lessons 6-8 behind L3
+        expected_level = "L1" if assignment.get("lesson", 0) <= 5 else "L3"
+        if assignment.get("level") != expected_level:
+            failures.append((assignment_id, "LEVEL", expected_level, assignment.get("level")))
 
         variants = assignment.get("variants", [])
         variant_count += len(variants)
@@ -88,6 +92,9 @@ def main():
 
     if len(assignment_ids) != len(set(assignment_ids)):
         failures.append(("ASSIGNMENTS", "DUPLICATE ID", "unique IDs", assignment_ids))
+    lessons = sorted(assignment.get("lesson") for assignment in assignments)
+    if lessons != list(range(1, 9)):
+        failures.append(("ASSIGNMENTS", "LESSON COVERAGE", "one assignment for each lesson 1-8", lessons))
 
     print(
         f"Audited {len(assignments)} assignments, {variant_count} variants "

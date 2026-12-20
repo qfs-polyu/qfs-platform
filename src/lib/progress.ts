@@ -16,8 +16,9 @@ import type {AssignmentSubmissionRecord, QuizAttemptRecord} from './mistakes';
  * A unit lights up when it is finished: a coding lesson when all its steps
  * are completed, a quiz-based unit when every question has been answered
  * correctly at least once. A level is passed when its gate (plan v2.4 §2.1)
- * is met; gates that need an artefact the platform cannot judge yet only
- * report progress.
+ * is met: L0 by the three Trading quizzes, L1 and L3 by the assignments that
+ * belong to them, each passed at least once. The Research gates (L4–L5) need
+ * an artefact the platform cannot judge yet and only report progress.
  */
 
 export type LevelStatus = 'passed' | 'in_progress' | 'available' | 'locked' | 'upcoming';
@@ -116,7 +117,12 @@ export function computeLearningProgress(input: ProgressInput): LearningProgress 
     completion(questionsEverCorrect(quizId, quizAttempts));
   const l0 = completion(L0_QUIZZES.flatMap((quizId) => questionsEverCorrect(quizId, quizAttempts)));
   const l0Passed = l0.done >= L0_PASS_RATIO * l0.total;
-  const assignmentDone = ASSIGNMENTS.filter((assignment) => passedAssignments.has(assignment.id)).length;
+  /** The gate of L1 and L3: every assignment of that level has passed at least once. */
+  const assignmentGate = (levelId: 'L1' | 'L3'): GateProgress => {
+    const assignments = ASSIGNMENTS.filter((assignment) => assignment.level === levelId);
+    const done = assignments.filter((assignment) => passedAssignments.has(assignment.id)).length;
+    return {automated: true, done, total: assignments.length, passed: done === assignments.length};
+  };
 
   const unitProgress = (levelId: string, unit: UnitRef): UnitProgress => {
     const base = {...unit, key: `${unit.track}-${unit.n}`};
@@ -138,16 +144,12 @@ export function computeLearningProgress(input: ProgressInput): LearningProgress 
     const units = levelUnits(level.id).map((unit) => unitProgress(level.id, unit));
     const gates: Record<string, GateProgress> = {
       L0: {...l0, automated: true, passed: l0Passed},
-      L1: {
-        automated: true,
-        done: assignmentDone,
-        total: ASSIGNMENTS.length,
-        passed: assignmentDone === ASSIGNMENTS.length,
-      },
+      L1: assignmentGate('L1'),
       L2: {automated: false, done: 0, total: 0, passed: false},
+      L3: assignmentGate('L3'),
     };
-    // Gates that need an artefact the platform cannot judge yet (L3–L5)
-    // report how much of the existing content is finished.
+    // The Research gates need an artefact the platform cannot judge yet, so
+    // they report how much of the existing content is finished.
     const open = units.filter((unit) => unit.status !== 'unavailable');
     const gate = gates[level.id] ?? {
       automated: false,

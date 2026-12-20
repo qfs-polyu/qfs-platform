@@ -4,6 +4,7 @@
  * pick the language with `text(value, locale)` from './localText'.
  */
 
+import {ASSIGNMENTS} from './assignments';
 import type {LocalText} from './localText';
 
 export type Level = {
@@ -36,7 +37,7 @@ export const LEVELS: Level[] = [
     id: 'L3',
     topic: {en: 'Your First Backtest', zh: '你的第一个回测'},
     track: 'coding',
-    gate: {en: 'MA-crossover backtest report', zh: '均线交叉回测报告'}
+    gate: {en: '3 auto-graded assignments passed', zh: '通过 3 份自动判题作业'}
   },
   {
     id: 'L4',
@@ -165,53 +166,31 @@ export type Lesson = {
 };
 
 export const CODE_LESSONS: Lesson[] = [
-  {
-    n: 1,
-    title: {en: 'Variables, Printing & Reading Errors', zh: '变量、打印与读懂报错'},
-    assignment: {en: 'Percentage Return Calculator', zh: '百分比收益率计算器'}
-  },
-  {
-    n: 2,
-    title: {en: 'Lists & Loops: Price Series', zh: '列表与循环：价格序列'},
-    assignment: {en: 'Maximum drawdown of a price series', zh: '价格序列的最大回撤'}
-  },
-  {
-    n: 3,
-    title: {en: 'Functions & Conditionals', zh: '函数与条件'},
-    assignment: {en: 'Bull/bear regime classifier', zh: '牛市 / 熊市状态分类器'}
-  },
-  {
-    n: 4,
-    title: {en: 'NumPy: Vectorized Thinking', zh: 'NumPy：向量化思维'},
-    assignment: {en: 'Vectorized daily returns', zh: '向量化计算日收益率'}
-  },
-  {
-    n: 5,
-    title: {en: 'pandas I: Series, DataFrame, CSV', zh: 'pandas I：Series、DataFrame 与真实数据'},
-    assignment: {en: 'Annualized volatility of a stock', zh: '一只股票的年化波动率'}
-  },
+  {n: 1, title: {en: 'Variables, Printing & Reading Errors', zh: '变量、打印与读懂报错'}},
+  {n: 2, title: {en: 'Lists & Loops: Price Series', zh: '列表与循环：价格序列'}},
+  {n: 3, title: {en: 'Functions & Conditionals', zh: '函数与条件'}},
+  {n: 4, title: {en: 'NumPy: Vectorized Thinking', zh: 'NumPy：向量化思维'}},
+  {n: 5, title: {en: 'pandas I: Series, DataFrame, CSV', zh: 'pandas I：Series、DataFrame 与真实数据'}},
   {
     n: 6,
-    title: {en: 'pandas II: Indexing, Rolling & Crossovers', zh: 'pandas II：索引、滚动窗口与均线交叉'},
-    assignment: {en: 'MA5 / MA20 golden/death cross signals', zh: 'MA5 / MA20 金叉与死叉信号'}
+    title: {en: 'pandas II: Indexing, Rolling & Crossovers', zh: 'pandas II：索引、滚动窗口与均线交叉'}
   },
   {
     n: 7,
     title: {
       en: 'pandas III: Groupby, Merge & Visual Summaries',
       zh: 'pandas III：分组、合并与可视化摘要'
-    },
-    assignment: {en: 'Monthly market-return statistics', zh: '月度市场收益统计'}
+    }
   },
   {
     n: 8,
-    title: {en: 'Capstone: Transparent pandas Backtesting', zh: '毕业项目：透明的 pandas 回测'},
-    assignment: {
-      en: 'MA-crossover backtest report (L3 gate)',
-      zh: '均线交叉回测报告（L3 通关作业）'
-    }
+    title: {en: 'Capstone: Transparent pandas Backtesting', zh: '毕业项目：透明的 pandas 回测'}
   }
-];
+].map((lesson) => ({
+  ...lesson,
+  // every lesson has one graded assignment, named in the assignment center
+  assignment: ASSIGNMENTS.find((assignment) => assignment.lesson === lesson.n)?.title ?? {en: '', zh: ''}
+}));
 
 /* ---------- level <-> content-unit mapping (6 levels bundle the 18 units) ---------- */
 

@@ -354,7 +354,9 @@ export default function AssignmentCenter() {
                 disabled={running}
                 className={`min-h-11 w-full cursor-pointer rounded-xl border p-4 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed ${selected.id === assignment.id ? 'border-accent bg-accent-soft/40 shadow-sm' : 'border-navy/10 bg-white hover:border-accent/40'}`}
               >
-                <span className="text-xs font-medium text-accent">{t('sidebarLabel', {n: assignment.lesson})}</span>
+                <span className="text-xs font-medium text-accent">
+                  {t('sidebarLabel', {level: assignment.level.slice(1), n: assignment.lesson})}
+                </span>
                 <span className="mt-1 block font-semibold text-navy">{text(assignment.title, locale)}</span>
                 <span className="mt-1 block text-xs leading-relaxed text-navy/55">{text(assignment.summary, locale)}</span>
               </button>

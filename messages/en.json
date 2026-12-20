@@ -133,7 +133,7 @@
     "correctAnswer": "Correct answer",
     "explanation": "Explanation",
     "testLabel": "Test {n}",
-    "sidebarLabel": "L1 · Lesson {n}",
+    "sidebarLabel": "L{level} · Lesson {n}",
     "noOutput": "(no output)",
     "executionError": "Python execution error"
   },
@@ -298,7 +298,7 @@
     "nameCoding": "Coding",
     "hintTrading": "A quiz counts once every question in it has been answered correctly; stages 2 onward open later.",
     "hintResearch": "A layer counts once every self-check question in it has been answered correctly.",
-    "hintCoding": "A lesson counts once you reach its last step; passing L1 also needs all five assignments."
+    "hintCoding": "A lesson counts once you reach its last step; L1 also needs its five assignments and L3 its three, each passed once."
   },
   "progress": {
     "passed": "Passed",

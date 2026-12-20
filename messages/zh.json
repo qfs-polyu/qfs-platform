@@ -133,7 +133,7 @@
     "correctAnswer": "正确答案",
     "explanation": "解析",
     "testLabel": "测试 {n}",
-    "sidebarLabel": "L1 · 第 {n} 课",
+    "sidebarLabel": "L{level} · 第 {n} 课",
     "noOutput": "（没有输出）",
     "executionError": "Python 运行出错"
   },
@@ -298,7 +298,7 @@
     "nameCoding": "Python 编程（Coding）",
     "hintTrading": "一组测验的全部题目都答对过记 1 组；阶段二起的内容后续上线。",
     "hintResearch": "一层的自测题全部答对过记 1 层。",
-    "hintCoding": "一课走到最后一步记 1 课；L1 通关另需 5 份作业全部通过。"
+    "hintCoding": "一课走到最后一步记 1 课；L1 通关还需 5 份作业全部通过，L3 通关还需第 6–8 课的 3 份作业全部通过。"
   },
   "progress": {
     "passed": "已通关",

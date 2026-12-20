@@ -67,7 +67,7 @@ fails to load, the page offers a retry.
 npm test                 # run every audit below
 npm run lint
 npm run test:lessons     # audit coding answers and worked examples
-npm run test:assignments # execute all five reference answers and every hidden test
+npm run test:assignments # execute all eight reference answers and every hidden test
 npm run test:research    # research answers, formulas and self-checks
 npm run test:mistakes    # audit mistake derivation, mastery, and support thresholds
 npm run test:progress    # audit level gates, the unlock order, and track totals
@@ -143,8 +143,12 @@ on the same row.
 - **M0 — done (November 2026).** Page architecture and bilingual UI.
 - **M1 — in progress.** Accounts, in-browser Python lessons, auto-graded
   assignments, mistake notebook, admin dashboard and level gates on the
-  learning map, with the first content live. Still open: graded assignments
-  for lessons 6–8 and the first learner pilot.
+  learning map. A statement describes the task in words and leaves the
+  expression to the learner; each assignment has two or three variants and the
+  grader picks one per learner. The gates: L0 needs 80% of the nine questions
+  in the three Trading quizzes, L1 needs its five assignments (lessons 1–5)
+  and L3 its three (lessons 6–8), each passed at least once. Still open: the
+  first learner pilot.
 - **M2 / M3** — simulated trading & leaderboard / auto-grading & showcase.
 
 For education and research only. All trading is simulated on historical data;
