@@ -35,10 +35,11 @@ npm run build -w qfs-demo-site   # then: npm run start -w qfs-demo-site
 
 ## Deploy it
 
-On Vercel it is a project of its own: import the `qfs-polyu/qfs-platform`
-repository, set the root directory to `demo-site`, keep the Next.js presets.
-Vercel then installs the repository's workspaces from the root lockfile and
-builds this folder.
+On Vercel it is the project `qfs-demos` (https://qfs-demos.vercel.app),
+connected to the `qfs-polyu/qfs-platform` repository with the root directory
+`demo-site` and the Next.js presets. Vercel installs the repository's
+workspaces from the root lockfile and builds this folder; every push to the
+`main` branch deploys it again.
 
 ## Add a demo
 

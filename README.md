@@ -98,9 +98,11 @@ npm run dev -w qfs-demo-site   # the demo site at http://localhost:3000
 npm run build -w qfs-demo-site # its production build, served with npm run start -w qfs-demo-site
 ```
 
-It is deployed on Vercel as a project of its own, with the root directory
-`demo-site`: Vercel installs the repository's workspaces from the root and then
-builds that folder. To add another demo, write it under `src/components/demo/`,
+It is deployed on Vercel as a project of its own, `qfs-demos`, at
+https://qfs-demos.vercel.app, with the root directory `demo-site`: Vercel
+installs the repository's workspaces from the root and then builds that folder.
+The project is connected to this repository, so every push to `main` deploys
+it again. To add another demo, write it under `src/components/demo/`,
 give it a page in `demo-site/src/app/[locale]/`, and add a way into it from
 the front page.
 
