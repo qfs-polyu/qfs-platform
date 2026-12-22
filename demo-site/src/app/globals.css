@@ -1,0 +1,4 @@
+@import "tailwindcss";
+/* the demos are the platform's own components: their stylesheet and the classes they use live in the platform's source */
+@import "../../../src/components/demo/demo.css";
+@source "../../../src/components/demo";

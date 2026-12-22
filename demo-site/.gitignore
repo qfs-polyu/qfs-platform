@@ -1,0 +1,4 @@
+# the build of the demo site (dependencies are installed once, for the whole repository)
+.next
+next-env.d.ts
+*.tsbuildinfo

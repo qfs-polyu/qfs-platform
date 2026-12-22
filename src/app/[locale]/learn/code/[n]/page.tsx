@@ -37,9 +37,23 @@ export default async function LessonPage({
       </h1>
 
       {lesson ? (
-        <div className="mt-8">
-          <StepCourse key={locale} lesson={lesson} />
-        </div>
+        <>
+          <div className="mt-8">
+            <StepCourse key={locale} lesson={lesson} />
+          </div>
+          {/* The last lesson hands over to the lab, where the ideas meet real prices. */}
+          {num === TOTAL_LESSONS && (
+            <div className="mt-10 flex flex-col gap-4 rounded-xl border border-accent/40 bg-accent-soft/30 p-6 md:flex-row md:items-center md:justify-between">
+              <div>
+                <h2 className="font-semibold">{tc('labLinkTitle')}</h2>
+                <p className="mt-1 text-sm leading-6 text-navy/65">{tc('labLinkBody')}</p>
+              </div>
+              <Link href="/learn/lab" className="shrink-0 self-start text-sm font-medium text-accent md:self-center">
+                {tc('labLinkCta')}
+              </Link>
+            </div>
+          )}
+        </>
       ) : (
         <div className="mt-8 rounded-xl border border-dashed border-navy/25 bg-surface p-10 text-center">
           <p className="text-sm text-navy/60">{t('comingSoonBody')}</p>

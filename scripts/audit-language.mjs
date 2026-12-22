@@ -46,11 +46,15 @@ const BILINGUAL = [
   ['research-math.ts', ['RESEARCH_MATH_SECTIONS', 'RESEARCH_MATH_SOURCES']],
   ['research-electives.ts', ['RESEARCH_ELECTIVES']],
   ['assignments.ts', ['ASSIGNMENTS']],
+  ['predictions.ts', ['PREDICTIONS']],
 ];
 
 /** Keys whose strings are program code or printed output. A translation only
  *  changes its comments, so the two halves need not read the same. */
 const CODE_KEYS = new Set(['reference', 'code', 'expected', 'functionSignature', 'starter', 'solution']);
+/** Keys that carry the English title of something else, to line two files up; a page never shows them. */
+const REFERENCE_KEYS = new Set(['stepTitle']);
+const learnerReads = (key) => !CODE_KEYS.has(key) && !REFERENCE_KEYS.has(key);
 /** Text that reads the same in both languages, such as "5", "+1" or a formula
  *  followed by a Chinese full stop. */
 const languageNeutral = (zh, en) =>
@@ -59,7 +63,7 @@ const stripPunctuation = (value) => value.replace(/[\p{P}\p{S}\s]/gu, '');
 
 function walk(value, where, key = '') {
   if (typeof value === 'string') {
-    if (!CODE_KEYS.has(key) && SENTENCE.test(value)) {
+    if (learnerReads(key) && SENTENCE.test(value)) {
       fail(where, `English text has no Chinese version: "${value.slice(0, 70)}"`);
     }
     return;
@@ -72,7 +76,7 @@ function walk(value, where, key = '') {
     const keys = Object.keys(value);
     if (keys.includes('zh') && keys.includes('en')) {
       if (typeof value.zh !== 'string' || !value.zh.trim()) fail(where, 'the Chinese version is missing');
-      else if (!CODE_KEYS.has(key) && !HAN.test(value.zh) && !languageNeutral(value.zh, value.en)) {
+      else if (learnerReads(key) && !HAN.test(value.zh) && !languageNeutral(value.zh, value.en)) {
         fail(where, `the Chinese version is not Chinese: "${value.zh.slice(0, 60)}"`);
       }
       if (typeof value.en !== 'string' || !value.en.trim()) fail(where, 'the English version is missing');
@@ -122,6 +126,27 @@ for (const lesson of LESSONS) {
       fail(where, 'the worked example has notes in English only');
     }
   });
+}
+
+// ---- the opening prediction: every coding lesson asks one, on its first step ----
+const {PREDICTIONS} = content('predictions.ts');
+for (const lesson of LESSONS) {
+  const where = `lesson ${lesson.n} step 1`;
+  const prediction = PREDICTIONS[`${lesson.n}-1`];
+  if (!prediction) {
+    fail(where, 'has no opening prediction');
+    continue;
+  }
+  if (prediction.stepTitle !== lesson.steps[0].title) {
+    fail(where, `the prediction belongs to another step: "${prediction.stepTitle}"`);
+  }
+  if (prediction.options.length < 2 || prediction.options.length > 3) {
+    fail(where, 'offers two or three choices');
+  }
+}
+for (const key of Object.keys(PREDICTIONS)) {
+  const [lesson, step] = key.split('-').map(Number);
+  if (!LESSONS.find((item) => item.n === lesson)?.steps[step - 1]) fail(`predictions.ts ${key}`, 'points to a step that does not exist');
 }
 
 // ---- interface strings: the same keys in both files, Chinese on the Chinese side

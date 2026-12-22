@@ -23,10 +23,15 @@ again in papers or software (for example 因子挖掘（Factor Mining）).
 ## Structure
 
 ```
-src/app/[locale]/          Pages: home, learn/*, assignments, leaderboard, me, auth, admin, assessment
+src/app/[locale]/          Pages: home, learn/*, lab, demo, assignments, leaderboard, me, auth, admin, assessment
 src/components/            Lesson runner, assignment center, trading and research views, progress
+src/components/lab/        Backtest lab: candles, equity, four execution timings, costs, parameter table
+src/components/demo/       Interactive demos, each sentence in zh and en; their stylesheet is demo.css, their colours theme.ts
+demo-site/                 The stand-alone demo site for sharing with developers (a workspace of this repository)
 src/components/pyodide/    Python runtime on the page; the worker itself is public/pyodide-worker.js
-src/content/               Lessons, quizzes, assignments, curriculum (single source of truth), each sentence in zh and en
+src/content/               Lessons, quizzes, assignments, opening predictions, curriculum (single source of truth), each sentence in zh and en
+src/lib/backtest.ts        Backtest engine: four execution timings, attribution, parameter table, split sample (pure functions)
+src/lib/labDownloads.ts    The day-by-day ledger (CSV) and the Python script that recomputes it
 src/lib/progress.ts        Level gates and track totals (pure functions)
 src/lib/nav.ts session.ts tracks.ts  Header links, the administrator rule and track names (pure functions and tables)
 src/i18n/                  next-intl routing / request / navigation
@@ -41,9 +46,63 @@ Information architecture (plan v2.4 §2.1):
 ```
 Home (top): learning map · my progress · placement assessment
 ├── Learning: Trading | Research | Coding   (three parallel tracks)
+│   └── Backtest lab (/learn/lab)          (a real strategy on real prices; no sign-in needed)
 ├── Assignments & Practice
 └── Leaderboard
+
+Demos live apart, in demo-site/, and are shared with developers there.
+The platform also serves one of them at /demo, outside the navigation.
 ```
+
+## Backtest lab
+
+`/learn/lab` runs one long-only double moving-average strategy on the real
+daily prices of Tencent (`src/data/candles_0700.json`). The learner changes
+the two averages, the fee per side and the execution timing; everything on
+the page is recomputed in the browser by `src/lib/backtest.ts`. Four timings
+form a ladder: fill at the next open (honest), at the next close (a textbook
+simplification), at the same open (a hidden peek at the close) and at the
+same close (the obvious peek). The page shows where each advantage over the
+honest timing comes from (crossing days and the days after them, nowhere
+else), what the fees add up to, the net return of all 1276 pairs of
+averages, and what the best pair of the first half of the data does on the
+second half. Two downloads let a learner check the page: the day-by-day
+ledger as CSV, and a script that needs only the Python standard library.
+
+Every coding lesson opens with an ungraded prediction (`src/content/predictions.ts`):
+one question, two or three choices, a short reply that nudges, then the explanation.
+
+## Demos
+
+A demo shows one idea of the platform the way Seeing Theory does: the text
+scrolls on the left, the interactive on the right answers to it, and the page
+changes colour from scene to scene. The first one tells one chapter of the
+backtest lab (peeking, where the gap comes from, fees, picking parameters).
+
+The demos are ordinary components of the platform, in `src/components/demo/`,
+with every sentence in `messages/*.json` under `demo`, and every colour in
+`src/components/demo/theme.ts`: the Maillard palette (cream, apricot, caramel,
+coffee) is in use, and the palette of Seeing Theory is kept beside it, one
+line away. The platform serves the first one at `/demo`, outside the
+navigation.
+
+**`demo-site/` is the place to share demos with developers.** It is a small
+Next.js site, a workspace of this repository, that builds the demos straight
+from the platform's own components, so nothing is copied. On its own it serves
+only the demos: every other route is a 404, and the links to the platform
+("Full lab", "Back to the home page") lead to `https://qfs-platform.vercel.app`.
+
+```bash
+npm install               # once, for the whole repository
+npm run dev -w qfs-demo-site   # the demo site at http://localhost:3000
+npm run build -w qfs-demo-site # its production build, served with npm run start -w qfs-demo-site
+```
+
+It is deployed on Vercel as a project of its own, with the root directory
+`demo-site`: Vercel installs the repository's workspaces from the root and then
+builds that folder. To add another demo, write it under `src/components/demo/`,
+give it a page in `demo-site/src/app/[locale]/`, and add a way into it from
+the front page.
 
 ## Development
 
@@ -68,6 +127,7 @@ npm test                 # run every audit below
 npm run lint
 npm run test:lessons     # audit coding answers and worked examples
 npm run test:assignments # execute all eight reference answers and every hidden test
+npm run test:backtest    # audit the lab engine: hand-worked series, real series, a pandas reference, downloads
 npm run test:research    # research answers, formulas and self-checks
 npm run test:mistakes    # audit mistake derivation, mastery, and support thresholds
 npm run test:progress    # audit level gates, the unlock order, and track totals
@@ -83,7 +143,7 @@ checks Chinese translations, example-note locations, and Chinese/English
 starter-code parity. A new step must have a corresponding entry in
 `scripts/audit_lessons.py`.
 
-The lesson and assignment audits need Python 3 with NumPy and pandas. Set the
+The lesson, assignment and backtest audits need Python 3 with NumPy and pandas. Set the
 `PYTHON` environment variable if the interpreter is not on `PATH`.
 
 GitHub Actions runs the audits, the linter and a production build on pushes to

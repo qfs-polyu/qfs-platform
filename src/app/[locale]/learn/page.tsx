@@ -61,6 +61,20 @@ export default async function LearnPage({
           </Link>
         ))}
       </div>
+      {/* The lab sits outside the three tracks and needs no sign-in. */}
+      <Link
+        href="/learn/lab"
+        className="group mt-4 flex flex-col gap-3 rounded-xl border border-accent/40 bg-accent-soft/30 p-6 shadow-sm transition hover:border-accent hover:shadow-md md:flex-row md:items-center md:justify-between"
+      >
+        <div>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-lg font-bold text-navy group-hover:text-accent">{t('labTitle')}</h2>
+            <span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent">{t('labBadge')}</span>
+          </div>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-navy/65">{t('labDesc')}</p>
+        </div>
+        <span className="shrink-0 text-sm font-medium text-accent">{t('labOpen')}</span>
+      </Link>
     </div>
   );
 }

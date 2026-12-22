@@ -9,6 +9,7 @@ import type {Lesson, LessonStep} from '@/content/lessons';
 import {CODE_LESSONS} from '@/content/curriculum';
 import {LESSONS_ZH} from '@/content/lessons-zh';
 import {LESSON_STEP_GUIDES} from '@/content/lesson-step-guides';
+import {PREDICTIONS} from '@/content/predictions';
 import {text} from '@/content/localText';
 import EditorLoading from './EditorLoading';
 import {RUN_TIMEOUT_MS} from './pyodide/pyodideClient';
@@ -165,6 +166,9 @@ export default function StepCourse({lesson}: {lesson: Lesson}) {
   const [passed, setPassed] = useState(false);
   const [checked, setChecked] = useState(false);
   const [showHint, setShowHint] = useState(false);
+  // The opening prediction: which choice was taken, and whether the learner skipped it.
+  const [guess, setGuess] = useState<number | null>(null);
+  const [skipped, setSkipped] = useState(false);
   const [running, setRunning] = useState(false);
   const [saveState, setSaveState] = useState<'idle' | 'saved' | 'anon' | 'error'>(
     'idle'
@@ -243,6 +247,9 @@ export default function StepCourse({lesson}: {lesson: Lesson}) {
     [lesson, stepIndex, locale]
   );
   const stepGuide = LESSON_STEP_GUIDES[`${lesson.n}-${stepIndex + 1}`];
+  const prediction = PREDICTIONS[`${lesson.n}-${stepIndex + 1}`];
+  // The explanation waits for a guess, so the learner commits before reading on.
+  const explained = !prediction || guess !== null || skipped;
   const isLast = stepIndex === lesson.steps.length - 1;
   const [done, setDone] = useState(false);
 
@@ -264,6 +271,8 @@ export default function StepCourse({lesson}: {lesson: Lesson}) {
     setPassed(false);
     setHardcoded(false);
     setShowHint(false);
+    setGuess(null);
+    setSkipped(false);
     setExampleOut('');
     setExampleErr('');
     setExampleRun('idle');
@@ -408,7 +417,50 @@ export default function StepCourse({lesson}: {lesson: Lesson}) {
         <h2 className="font-semibold text-navy">
           {stepIndex + 1}. {step.title}
         </h2>
-        <p className="mt-2 text-sm leading-relaxed text-navy/70">{step.explain}</p>
+        {prediction && (
+          <div className="mt-3 rounded-lg border border-accent/25 bg-accent-soft/40 p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-accent">
+              {t('predictLabel')}
+            </p>
+            <p className="mt-1 text-sm font-medium leading-6 text-navy">
+              {text(prediction.question, locale)}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {prediction.options.map((option, i) => (
+                <button
+                  key={i}
+                  onClick={() => setGuess(i)}
+                  aria-pressed={guess === i}
+                  className={`rounded-full border px-4 py-1.5 text-sm transition ${
+                    guess === i
+                      ? 'border-accent bg-accent text-white'
+                      : 'border-navy/20 bg-white text-navy hover:border-accent hover:text-accent'
+                  }`}
+                >
+                  {text(option.label, locale)}
+                </button>
+              ))}
+            </div>
+            <div className="mt-2 text-sm leading-6 text-navy/75" aria-live="polite">
+              {guess !== null
+                ? text(prediction.options[guess].reply, locale)
+                : !skipped && (
+                    <p className="text-xs text-navy/50">
+                      {t('predictNote')}{' '}
+                      <button
+                        onClick={() => setSkipped(true)}
+                        className="underline underline-offset-2 hover:text-navy"
+                      >
+                        {t('predictSkip')}
+                      </button>
+                    </p>
+                  )}
+            </div>
+          </div>
+        )}
+        {explained && (
+          <p className="mt-2 text-sm leading-relaxed text-navy/70">{step.explain}</p>
+        )}
       </div>
 
       {/* Worked example */}

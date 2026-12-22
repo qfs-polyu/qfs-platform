@@ -45,6 +45,23 @@ export default async function HomePage({
         </div>
       </section>
 
+      {/* Backtest lab: a real strategy, every number recomputed live */}
+      <section>
+        <div className="flex flex-col gap-6 rounded-xl border border-accent/40 bg-accent-soft/30 p-6 md:max-w-3xl md:flex-row md:items-center md:justify-between">
+          <div>
+            <p className="text-sm font-medium text-accent">{t('labTag')}</p>
+            <h2 className="mt-1 font-semibold">{t('labTitle')}</h2>
+            <p className="mt-2 text-sm leading-6 text-navy/65">{t('labBody')}</p>
+          </div>
+          <Link
+            href="/learn/lab"
+            className="shrink-0 self-start rounded-full border border-navy/20 px-4 py-1.5 text-sm font-medium text-navy transition hover:border-accent hover:text-accent md:self-center"
+          >
+            {t('labCta')}
+          </Link>
+        </div>
+      </section>
+
       {/* Assessment */}
       <section>
         <div className="rounded-xl border border-dashed border-navy/25 bg-surface p-6 md:max-w-xl">

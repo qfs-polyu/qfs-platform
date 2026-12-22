@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* the interactive demo (src/components/demo) is also built on its own, from demo-site */
+@import "../components/demo/demo.css";
 
 :root {
   --background: #ffffff;
