@@ -85,6 +85,12 @@ scrolls on the left, the interactive on the right answers to it, and the page
 changes colour from scene to scene. The first one tells one chapter of the
 backtest lab (peeking, where the gap comes from, fees, picking parameters).
 
+On a wide screen a demo turns by whole scenes: one wheel gesture, one swipe or
+one key is one scene, however hard or soft it is, and the page never rests
+between two. A gesture is told apart from the fading tail of a trackpad flick
+(`src/components/demo/gestures.ts`), and the turn glides over 700 ms; a phone
+keeps its free scroll, because its scenes are taller than the screen.
+
 The demos are ordinary components of the platform, in `src/components/demo/`,
 with every sentence in `messages/*.json` under `demo`, and every colour in
 `src/components/demo/theme.ts`: the Maillard palette (cream, apricot, caramel,
@@ -142,6 +148,7 @@ npm run test:progress    # audit level gates, the unlock order, and track totals
 npm run test:assessment  # audit placement scoring and where the start button leads
 npm run test:pyodide     # audit the runtime protocol, queue, timeouts and recovery
 npm run test:nav         # audit who is an administrator and which header links appear
+npm run test:scroll      # audit how a demo turns by whole scenes: one wheel gesture is one turn
 npm run test:language    # every sentence a learner reads exists in Chinese and in English
 ```
 

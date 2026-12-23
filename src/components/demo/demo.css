@@ -156,8 +156,12 @@
 
   /* wide screens: the text takes two fifths and the interactive is pinned to the right */
   @media (min-width: 768px) {
-    .st-scroller { scroll-snap-type: y proximity; overscroll-behavior: contain; }
-    .st-section { flex-direction: row; align-items: center; padding: 0; scroll-snap-align: start; }
+    /* every scene is one screen high and the page turns by whole scenes (SeeingDemo):
+       a sideways drag and pinch to zoom stay with the browser, a swipe up or down is a turn */
+    .st-demo, .st-scroller { touch-action: pan-x pinch-zoom; }
+    /* the text of a scene fades out as it leaves under the top bar */
+    .st-scroller { overscroll-behavior: contain; mask-image: linear-gradient(to bottom, transparent, #000 72px); }
+    .st-section { flex-direction: row; align-items: center; padding: 0; }
     /* the text keeps clear of the top bar, and its size follows the height of the window so that a scene still fits on a short screen */
     .st-col { display: flex; align-items: center; width: 40%; min-height: 100vh; padding: 76px 0 28px; }
     .st-col-in { width: 86%; max-width: 520px; margin: 0 auto; }
