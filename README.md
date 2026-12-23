@@ -26,7 +26,7 @@ again in papers or software (for example 因子挖掘（Factor Mining）).
 src/app/[locale]/          Pages: home, learn/*, lab, demo, assignments, leaderboard, me, auth, admin, assessment
 src/components/            Lesson runner, assignment center, trading and research views, progress
 src/components/demo/       Interactive demos, each sentence in zh and en; the backtest lab (/learn/lab) is the first one
-src/components/lab/        The page the backtest lab had before the demo took its place: kept, no longer shown
+src/components/lab/        The page the backtest lab had before the demo took its place: kept on purpose, no longer shown
 demo-site/                 The stand-alone demo site for sharing with developers (a workspace of this repository)
 src/components/pyodide/    Python runtime on the page; the worker itself is public/pyodide-worker.js
 src/content/               Lessons, quizzes, assignments, opening predictions, curriculum (single source of truth), each sentence in zh and en
@@ -73,7 +73,7 @@ numbers with the Python standard library alone.
 
 The page the lab had before the demo — the four timings side by side, every
 pair of averages, the same two downloads — is still in `src/components/lab/`,
-but no page shows it.
+kept on purpose in case it is wanted again; no page shows it.
 
 Every coding lesson opens with an ungraded prediction (`src/content/predictions.ts`):
 one question, two or three choices, a short reply that nudges, then the explanation.
