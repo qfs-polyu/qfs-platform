@@ -10,6 +10,7 @@ the platform.
   scroll story in the style of Seeing Theory.
 - Every other route is a 404. The links to the platform lead to
   `https://qfs-platform.vercel.app`.
+- On the platform itself this demo is the backtest lab (`/learn/lab`).
 
 ## Run it
 

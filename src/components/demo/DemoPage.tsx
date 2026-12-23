@@ -18,9 +18,10 @@ const bars: LabBar[] = (data as {bars: PriceBar[]}).bars.map(({t: date, o: open,
 const assistant = Assistant({subsets: ['latin'], variable: '--font-assistant', display: 'swap'});
 
 /**
- * The interactive demo of the backtest lab. The platform serves it at /demo; the
- * stand-alone demo site (demo-site/) serves it as its front page, which is why
- * `path` is passed in: the language switch has to lead back to this page.
+ * The interactive demo of the backtest lab. The platform serves it as the lab
+ * itself at /learn/lab; the stand-alone demo site (demo-site/) serves it as its
+ * front page, which is why `path` is passed in: the language switch has to lead
+ * back to this page.
  */
 export default async function DemoPage({
   params,

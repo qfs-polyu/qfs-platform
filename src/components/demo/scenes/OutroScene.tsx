@@ -2,12 +2,13 @@
 
 import {useLocale, useTranslations} from 'next-intl';
 import {signedPct} from '@/components/lab/format';
+import Downloads from '../Downloads';
 import {rise} from '../parts';
-import SiteLink from '../site';
+import SiteLink, {isDemoSite} from '../site';
 import type {SceneProps} from './types';
 
-/** The three lessons of the chapter, each with its number, and the way on. */
-export default function OutroScene({active, runs, split}: SceneProps) {
+/** The three lessons of the chapter, each with its number, the way on, and the numbers to take home. */
+export default function OutroScene({active, bars, runs, split}: SceneProps) {
   const t = useTranslations('demo');
   const locale = useLocale();
   const honest = runs['next-open'].summary;
@@ -34,13 +35,17 @@ export default function OutroScene({active, runs, split}: SceneProps) {
       </div>
       <div className={`st-viz ${active ? 'is-active' : ''}`}>
         <div className="w-full max-w-[420px]">
-          <SiteLink href="/learn/lab" className="st-card block text-center text-lg font-bold">
-            {t('outro.lab')} <span aria-hidden="true">▸</span>
+          <SiteLink href="/learn" className="st-card block text-center text-lg font-bold">
+            {t('outro.lessons')} <span aria-hidden="true">▸</span>
           </SiteLink>
           <SiteLink href="/" className="st-card mt-3 block text-center text-lg font-bold">
             {t('outro.home')}
           </SiteLink>
-          <p className="mt-4 text-sm st-muted">{t('outro.note')}</p>
+          <div className="mt-6">
+            <p className="text-sm st-muted">{t('outro.check')}</p>
+            <Downloads className="mt-3" bars={bars} runs={runs} />
+          </div>
+          {isDemoSite && <p className="mt-4 text-sm st-muted">{t('outro.note')}</p>}
         </div>
       </div>
     </>

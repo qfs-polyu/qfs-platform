@@ -13,7 +13,7 @@ import PickScene from './scenes/PickScene';
 import StrategyScene from './scenes/StrategyScene';
 import TimingScene from './scenes/TimingScene';
 import type {SceneProps} from './scenes/types';
-import SiteLink from './site';
+import SiteLink, {isDemoSite} from './site';
 import {palette, sceneColours} from './theme';
 
 const CHAPTERS = palette.chapters;
@@ -23,7 +23,8 @@ const SCENES: ComponentType<SceneProps>[] = [IntroScene, StrategyScene, TimingSc
  * A demo of another way to teach: one chapter of the backtest lab in the style
  * of Seeing Theory. Text scrolls on the left; the interactive on the right is
  * swapped for the next one as the reader goes on, and the whole page changes
- * colour from scene to scene. It is not in the navigation.
+ * colour from scene to scene. On the platform it is the backtest lab itself;
+ * the stand-alone demo site shows it apart from the platform.
  */
 export default function SeeingDemo({bars, path}: {bars: LabBar[]; path: string}) {
   const locale = useLocale();
@@ -131,7 +132,7 @@ export default function SeeingDemo({bars, path}: {bars: LabBar[]; path: string})
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between bg-white/40 px-4 py-3 backdrop-blur-md md:bg-transparent md:px-8 md:backdrop-blur-none">
         <div className="pointer-events-auto flex items-center gap-3 text-sm font-bold">
-          <span className="st-pill st-pill-badge">{t('demoBadge')}</span>
+          <span className="st-pill st-pill-badge">{t(isDemoSite ? 'demoBadge' : 'intro.tag')}</span>
           <SiteLink href="/" className="opacity-60 transition-opacity hover:opacity-100">
             QFS
           </SiteLink>
@@ -144,9 +145,6 @@ export default function SeeingDemo({bars, path}: {bars: LabBar[]; path: string})
           <Link href={path} locale={locale === 'zh' ? 'en' : 'zh'} className="st-btn st-btn-sm">
             {locale === 'zh' ? 'EN' : '中文'}
           </Link>
-          <SiteLink href="/learn/lab" className="st-btn st-btn-sm">
-            {t('fullLab')}
-          </SiteLink>
         </div>
       </div>
 

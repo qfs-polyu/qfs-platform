@@ -25,8 +25,8 @@ again in papers or software (for example 因子挖掘（Factor Mining）).
 ```
 src/app/[locale]/          Pages: home, learn/*, lab, demo, assignments, leaderboard, me, auth, admin, assessment
 src/components/            Lesson runner, assignment center, trading and research views, progress
-src/components/lab/        Backtest lab: candles, equity, four execution timings, costs, parameter table
-src/components/demo/       Interactive demos, each sentence in zh and en; their stylesheet is demo.css, their colours theme.ts
+src/components/demo/       Interactive demos, each sentence in zh and en; the backtest lab (/learn/lab) is the first one
+src/components/lab/        The page the backtest lab had before the demo took its place: kept, no longer shown
 demo-site/                 The stand-alone demo site for sharing with developers (a workspace of this repository)
 src/components/pyodide/    Python runtime on the page; the worker itself is public/pyodide-worker.js
 src/content/               Lessons, quizzes, assignments, opening predictions, curriculum (single source of truth), each sentence in zh and en
@@ -51,23 +51,29 @@ Home (top): learning map · my progress · placement assessment
 └── Leaderboard
 
 Demos live apart, in demo-site/, and are shared with developers there.
-The platform also serves one of them at /demo, outside the navigation.
+The backtest lab (/learn/lab) is the first of them, told as a scroll story; /demo leads there.
 ```
 
 ## Backtest lab
 
 `/learn/lab` runs one long-only double moving-average strategy on the real
-daily prices of Tencent (`src/data/candles_0700.json`). The learner changes
-the two averages, the fee per side and the execution timing; everything on
-the page is recomputed in the browser by `src/lib/backtest.ts`. Four timings
-form a ladder: fill at the next open (honest), at the next close (a textbook
-simplification), at the same open (a hidden peek at the close) and at the
-same close (the obvious peek). The page shows where each advantage over the
-honest timing comes from (crossing days and the days after them, nowhere
-else), what the fees add up to, the net return of all 1276 pairs of
-averages, and what the best pair of the first half of the data does on the
-second half. Two downloads let a learner check the page: the day-by-day
-ledger as CSV, and a script that needs only the Python standard library.
+daily prices of Tencent (`src/data/candles_0700.json`). It is told as a scroll
+story (see Demos below): the reader guesses first, then watches the curve
+change. Everything on the page is computed in the browser by
+`src/lib/backtest.ts`. Four timings form a ladder: fill at the next open
+(honest), at the next close (a textbook simplification), at the same open (a
+hidden peek at the close) and at the same close (the obvious peek). The chapter
+shows where each advantage over the honest timing comes from (crossing days and
+the days after them, nowhere else), what the fees add up to, and what the best
+pair of the first half of the data does on the second half; the reader can try
+the other timings, the fee and any pair of the averages. Its last scene offers
+two downloads, so that nobody has to take the page on trust: the day-by-day
+ledger of the four timings as CSV, and a script that recomputes the chapter's
+numbers with the Python standard library alone.
+
+The page the lab had before the demo — the four timings side by side, every
+pair of averages, the same two downloads — is still in `src/components/lab/`,
+but no page shows it.
 
 Every coding lesson opens with an ungraded prediction (`src/content/predictions.ts`):
 one question, two or three choices, a short reply that nudges, then the explanation.
@@ -83,8 +89,8 @@ The demos are ordinary components of the platform, in `src/components/demo/`,
 with every sentence in `messages/*.json` under `demo`, and every colour in
 `src/components/demo/theme.ts`: the Maillard palette (cream, apricot, caramel,
 coffee) is in use, and the palette of Seeing Theory is kept beside it, one
-line away. The platform serves the first one at `/demo`, outside the
-navigation.
+line away. The platform serves the first one as the backtest lab, at
+`/learn/lab`, where it takes over the whole screen; `/demo` leads there.
 
 **`demo-site/` is the place to share demos with developers.** It is a small
 Next.js site, a workspace of this repository, that builds the demos straight

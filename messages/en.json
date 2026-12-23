@@ -478,7 +478,6 @@
   "demo": {
     "chapter": "Backtest lab",
     "demoBadge": "Demo",
-    "fullLab": "Full lab",
     "start": "Start",
     "cardsTitle": "In this chapter",
     "intro": {
@@ -590,9 +589,10 @@
       "point1": "One peek at the close turns {honest} into {peek}. However good the curve looks, a backtest that uses information from the future does not count.",
       "point2": "Fees are paid per trade. {changes} changes of position cost HK${hkd} on every HK$100,000.",
       "point3": "The best parameters of the first half made {out} on the second half. Picking parameters is a kind of peeking too.",
-      "lab": "Open the full lab and change the parameters yourself",
+      "lessons": "Back to the learning section",
       "home": "Back to the home page",
-      "note": "This is a demo page that shows another visual style. It is not in the navigation."
+      "check": "Don't take this page on trust. Download the numbers and work them out again on your own computer.",
+      "note": "This is the backtest lab of the QFS learning platform, shown here on its own."
     }
   }
 }

@@ -14,6 +14,13 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    return [
+      // the demo became the backtest lab (/learn/lab); its old address leads there
+      { source: "/demo", destination: "/learn/lab", permanent: false },
+      { source: "/:locale(zh|en)/demo", destination: "/:locale/learn/lab", permanent: false },
+    ];
+  },
 };
 
 export default withNextIntl(nextConfig);
