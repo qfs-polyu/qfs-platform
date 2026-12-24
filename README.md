@@ -33,6 +33,7 @@ src/content/               Lessons, quizzes, assignments, opening predictions, c
 src/lib/backtest.ts        Backtest engine: four execution timings, attribution, parameter table, split sample (pure functions)
 src/lib/labDownloads.ts    The day-by-day ledger (CSV) and the Python script that recomputes it
 src/lib/progress.ts        Level gates and track totals (pure functions)
+src/lib/adminStats.ts     The admin dashboard's counts for every level, quiz, lesson and assignment, judged with the rules above (pure functions)
 src/lib/nav.ts session.ts tracks.ts  Header links, the administrator rule and track names (pure functions and tables)
 src/i18n/                  next-intl routing / request / navigation
 messages/zh.json en.json   UI strings (two languages)
@@ -145,6 +146,7 @@ npm run test:backtest    # audit the lab engine: hand-worked series, real series
 npm run test:research    # research answers, formulas and self-checks
 npm run test:mistakes    # audit mistake derivation, mastery, and support thresholds
 npm run test:progress    # audit level gates, the unlock order, and track totals
+npm run test:admin       # audit the admin dashboard's counts for levels, quizzes, lessons and assignments
 npm run test:assessment  # audit placement scoring and where the start button leads
 npm run test:pyodide     # audit the runtime protocol, queue, timeouts and recovery
 npm run test:nav         # audit who is an administrator and which header links appear
@@ -174,6 +176,7 @@ Run every file in `supabase/migrations/` in order in the Supabase SQL Editor:
 | `0002_admin.sql` | The admin-only functions behind `/admin` |
 | `0003_assignments_and_quizzes.sql` | `assignment_submissions` and `quiz_attempts` |
 | `0004_school_email.sql` | Sign-ups limited to PolyU email addresses, in the database |
+| `0005_admin_progress.sql` | The function behind the admin dashboard: each member's lessons, quiz attempts and assignment submissions |
 
 Signed-in users read and write their own rows only (row level security).
 Anonymous grading remains available without database writes.

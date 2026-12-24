@@ -106,6 +106,13 @@ function completion(everCorrect: boolean[]): Completion {
   };
 }
 
+/** How much of one quiz a learner has finished, counted as the learning map counts it. */
+export function quizProgress(quizId: string, input: ProgressInput): Completion {
+  return completion(
+    questionsEverCorrect(quizId, input.quizAttempts.filter(quizAttemptIsCurrent)),
+  );
+}
+
 export function computeLearningProgress(input: ProgressInput): LearningProgress {
   const {completedLessons, submissions} = input;
   // Attempts saved before a quiz's options were reordered cannot be judged.

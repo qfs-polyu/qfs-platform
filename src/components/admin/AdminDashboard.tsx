@@ -1,27 +1,61 @@
 'use client';
 
 import {useEffect, useMemo, useState} from 'react';
-import {useTranslations} from 'next-intl';
+import {useLocale, useTranslations} from 'next-intl';
 import {Link} from '@/i18n/navigation';
 import {createClient} from '@/lib/supabase/browser';
 import {isAdmin} from '@/lib/session';
-import {TOTAL_LESSONS} from '@/content/lessons';
+import {getAssignment} from '@/content/assignments';
+import {text} from '@/content/localText';
+import {CODE_LESSONS, LEVELS} from '@/content/curriculum';
+import {QUIZ_REGISTRY, quizText} from '@/content/quizzes';
+import {summarizeCohort, type MemberRecord} from '@/lib/adminStats';
 
-type Overview = {
-  email: string;
-  created_at: string;
-  lessons_done: number;
-  last_activity: string | null;
-};
-type LessonStat = {lesson_id: number; completions: number};
+type Row = {key: string; label: string; done: number; note: string};
+type Group = {key: string; title: string; rows: Row[]};
+
+const day = (value: string | null) =>
+  value ? new Date(value).toISOString().slice(0, 10) : '—';
+
+/** One line of a progress table: the name, a bar out of every active member, the count. */
+function ProgressRow({label, done, note, outOf}: Row & {outOf: number}) {
+  const pct = outOf ? Math.min(100, (done / outOf) * 100) : 0;
+  return (
+    <div className="flex items-center gap-3 text-sm">
+      <span className="min-w-0 flex-1 truncate text-navy/80">{label}</span>
+      <div className="h-2 w-24 shrink-0 overflow-hidden rounded-full bg-navy/10">
+        <div className="h-full rounded-full bg-accent" style={{width: `${pct}%`}} />
+      </div>
+      <span className="w-28 shrink-0 text-right text-navy">
+        <span className="font-semibold">{done}</span>
+        {note && <span className="ml-1.5 text-xs text-navy/50">{note}</span>}
+      </span>
+    </div>
+  );
+}
+
+function ProgressGroup({group, outOf, note}: {group: Group; outOf: number; note: string}) {
+  return (
+    <div className="rounded-xl border border-navy/10 bg-white p-5 shadow-sm">
+      <h2 className="font-semibold text-navy">{group.title}</h2>
+      <div className="mt-3 space-y-2">
+        {group.rows.map(({key, ...row}) => (
+          <ProgressRow key={key} {...row} outOf={outOf} />
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-navy/40">{note}</p>
+    </div>
+  );
+}
 
 export default function AdminDashboard() {
   const t = useTranslations('admin');
+  const tt = useTranslations('tracks');
+  const locale = useLocale();
   const [state, setState] = useState<
     'loading' | 'anon' | 'forbidden' | 'error' | 'ready'
   >('loading');
-  const [overview, setOverview] = useState<Overview[]>([]);
-  const [lessonStats, setLessonStats] = useState<LessonStat[]>([]);
+  const [stats, setStats] = useState<ReturnType<typeof summarizeCohort> | null>(null);
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
@@ -40,17 +74,13 @@ export default function AdminDashboard() {
           if (!cancelled) setState('forbidden');
           return;
         }
-        const [{data: ov, error: e1}, {data: ls, error: e2}] = await Promise.all([
-          supabase.rpc('admin_overview'),
-          supabase.rpc('admin_lesson_stats')
-        ]);
-        if (e1 || e2) {
+        const {data, error} = await supabase.rpc('admin_progress');
+        if (error) {
           if (!cancelled) setState('error');
           return;
         }
         if (!cancelled) {
-          setOverview((ov ?? []) as Overview[]);
-          setLessonStats((ls ?? []) as LessonStat[]);
+          setStats(summarizeCohort((data ?? []) as MemberRecord[]));
           setState('ready');
         }
       } catch {
@@ -62,29 +92,62 @@ export default function AdminDashboard() {
     };
   }, []);
 
-  const summary = useMemo(() => {
-    const registered = overview.length;
-    const active = overview.filter((r) => r.lessons_done > 0).length;
-    const totalDone = overview.reduce((s, r) => s + r.lessons_done, 0);
-    return {registered, active, totalDone};
-  }, [overview]);
+  const summary = useMemo(
+    () => ({
+      registered: stats?.registered ?? 0,
+      active: stats?.active ?? 0,
+      totalDone: stats?.lessons.reduce((sum, lesson) => sum + lesson.done, 0) ?? 0
+    }),
+    [stats]
+  );
 
-  const byLesson = useMemo(() => {
-    const m = new Map<number, number>();
-    for (const l of lessonStats) m.set(l.lesson_id, l.completions);
-    return m;
-  }, [lessonStats]);
+  /** The four tables: Trading and Research by quiz, Coding by lesson, the assignments. */
+  const groups = useMemo<Group[]>(() => {
+    if (!stats) return [];
+    const quizRows = (track: 'trading' | 'research'): Row[] =>
+      stats.quizzes
+        .filter((quiz) => quiz.track === track)
+        .map((quiz) => ({
+          key: quiz.quizId,
+          label: quizText(QUIZ_REGISTRY[quiz.quizId].title, locale),
+          done: quiz.passed,
+          note: t('rowInProgress', {n: quiz.started})
+        }));
+    return [
+      {key: 'trading', title: tt('nameTrading'), rows: quizRows('trading')},
+      {key: 'research', title: tt('nameResearch'), rows: quizRows('research')},
+      {
+        key: 'coding',
+        title: tt('nameCoding'),
+        rows: stats.lessons.map((lesson) => ({
+          key: String(lesson.n),
+          label: `${t('lessonLabel', {n: lesson.n})} · ${text(CODE_LESSONS[lesson.n - 1].title, locale)}`,
+          done: lesson.done,
+          note: ''
+        }))
+      },
+      {
+        key: 'assignments',
+        title: t('assignmentsTitle'),
+        rows: stats.assignments.map((assignment) => ({
+          key: assignment.id,
+          label: text(getAssignment(assignment.id)?.title ?? {en: assignment.id, zh: assignment.id}, locale),
+          done: assignment.passed,
+          note: t('rowAttempted', {n: assignment.attempted})
+        }))
+      }
+    ];
+  }, [stats, locale, t, tt]);
 
   const exportCsv = async () => {
+    if (!stats) return;
     setExporting(true);
     try {
-      const header = 'email,signup_date,lessons_done,last_activity\n';
-      const rows = overview
-        .map(
-          (r) =>
-            `${r.email},${new Date(r.created_at).toISOString().slice(0, 10)},${
-              r.lessons_done
-            },${r.last_activity ? new Date(r.last_activity).toISOString().slice(0, 10) : ''}`
+      const header =
+        'email,signup_date,lessons_done,assignments_passed,trading_quizzes_passed,research_quizzes_passed,last_activity\n';
+      const rows = stats.members
+        .map((r) =>
+          `${r.email},${day(r.created_at)},${r.coding},${r.assignments},${r.trading},${r.research},${r.last_activity ? day(r.last_activity) : ''}`
         )
         .join('\n');
       const blob = new Blob([header + rows], {type: 'text/csv;charset=utf-8'});
@@ -122,7 +185,7 @@ export default function AdminDashboard() {
       </div>
     );
   }
-  if (state === 'error') {
+  if (state === 'error' || !stats) {
     return (
       <div className="rounded-xl border border-red-200 bg-red-50 p-8 text-sm text-red-700">
         {t('loadError')}
@@ -130,9 +193,14 @@ export default function AdminDashboard() {
     );
   }
 
+  const ratio = (done: number, total: number) => `${done} / ${total}`;
+  const quizTotals = {
+    trading: stats.quizzes.filter((quiz) => quiz.track === 'trading').length,
+    research: stats.quizzes.filter((quiz) => quiz.track === 'research').length
+  };
+
   return (
     <div className="space-y-6">
-      {/* Summary cards */}
       <div className="grid gap-4 sm:grid-cols-3">
         {[
           {label: t('registered'), value: summary.registered},
@@ -144,42 +212,37 @@ export default function AdminDashboard() {
             className="rounded-xl border border-navy/10 bg-white p-5 shadow-sm"
           >
             <p className="text-xs text-navy/50">{c.label}</p>
-            <p className="mt-1 text-3xl font-bold text-navy">{c.value}</p>
+            <p className="mt-3 text-3xl font-bold text-navy">{c.value}</p>
           </div>
         ))}
       </div>
 
-      {/* Per-lesson completion */}
-      <div className="rounded-xl border border-navy/10 bg-white p-5 shadow-sm">
-        <h2 className="font-semibold text-navy">{t('perLessonTitle')}</h2>
-        <div className="mt-3 space-y-2">
-          {Array.from({length: TOTAL_LESSONS}, (_, i) => i + 1).map((n) => {
-            const done = byLesson.get(n) ?? 0;
-            const pct = summary.active
-              ? Math.min(100, (done / Math.max(1, summary.active)) * 100)
-              : 0;
-            return (
-              <div key={n} className="flex items-center gap-3 text-sm">
-                <span className="w-14 shrink-0 text-navy/60">
-                  {t('lessonLabel', {n})}
-                </span>
-                <div className="h-2 flex-1 overflow-hidden rounded-full bg-navy/10">
-                  <div
-                    className="h-full rounded-full bg-accent"
-                    style={{width: `${pct}%`}}
-                  />
-                </div>
-                <span className="w-10 shrink-0 text-right text-navy/60">
-                  {done}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-        <p className="mt-2 text-xs text-navy/40">{t('perLessonNote')}</p>
+      <ProgressGroup
+        group={{
+          key: 'levels',
+          title: t('levelsTitle'),
+          rows: stats.levels.map((level) => ({
+            key: level.id,
+            label: `${level.id} · ${text(LEVELS.find((item) => item.id === level.id)?.topic ?? {en: level.id, zh: level.id}, locale)}`,
+            done: level.open ? level.done : 0,
+            note: level.open ? t('rowStarted', {n: level.started}) : t('levelUpcoming')
+          }))
+        }}
+        outOf={summary.active}
+        note={t('levelsNote')}
+      />
+
+      <div className="grid gap-6 md:grid-cols-2">
+        {groups.map((group) => (
+          <ProgressGroup
+            key={group.key}
+            group={group}
+            outOf={summary.active}
+            note={t('groupNote')}
+          />
+        ))}
       </div>
 
-      {/* Member table */}
       <div className="rounded-xl border border-navy/10 bg-white shadow-sm">
         <div className="flex items-center justify-between px-5 py-4">
           <h2 className="font-semibold text-navy">{t('membersTitle')}</h2>
@@ -198,35 +261,45 @@ export default function AdminDashboard() {
                 <th className="px-4 py-2.5 font-medium">{t('colEmail')}</th>
                 <th className="px-4 py-2.5 font-medium">{t('colSignup')}</th>
                 <th className="px-4 py-2.5 font-medium">{t('colLessons')}</th>
+                <th className="px-4 py-2.5 font-medium">{t('colAssignments')}</th>
+                <th className="px-4 py-2.5 font-medium">{t('colTrading')}</th>
+                <th className="px-4 py-2.5 font-medium">{t('colResearch')}</th>
                 <th className="px-4 py-2.5 font-medium">{t('colLastActive')}</th>
               </tr>
             </thead>
             <tbody>
-              {overview.map((r, i) => (
+              {stats.members.map((r, i) => (
                 <tr
                   key={r.email}
                   className={`border-t border-navy/10 ${i % 2 ? 'bg-surface/60' : ''}`}
                 >
                   <td className="px-4 py-2.5 text-navy/85">{r.email}</td>
-                  <td className="px-4 py-2.5 text-navy/60">
-                    {new Date(r.created_at).toISOString().slice(0, 10)}
+                  <td className="px-4 py-2.5 text-navy/60">{day(r.created_at)}</td>
+                  <td className="px-4 py-2.5">
+                    <span
+                      className={
+                        r.coding > 0 ? 'font-semibold text-accent' : 'text-navy/40'
+                      }
+                    >
+                      {ratio(r.coding, stats.lessons.length)}
+                    </span>
                   </td>
                   <td className="px-4 py-2.5">
                     <span
                       className={
-                        r.lessons_done > 0
-                          ? 'font-semibold text-accent'
-                          : 'text-navy/40'
+                        r.assignments > 0 ? 'font-semibold text-accent' : 'text-navy/40'
                       }
                     >
-                      {r.lessons_done} / {TOTAL_LESSONS}
+                      {ratio(r.assignments, stats.assignments.length)}
                     </span>
                   </td>
                   <td className="px-4 py-2.5 text-navy/60">
-                    {r.last_activity
-                      ? new Date(r.last_activity).toISOString().slice(0, 10)
-                      : '—'}
+                    {ratio(r.trading, quizTotals.trading)}
                   </td>
+                  <td className="px-4 py-2.5 text-navy/60">
+                    {ratio(r.research, quizTotals.research)}
+                  </td>
+                  <td className="px-4 py-2.5 text-navy/60">{day(r.last_activity)}</td>
                 </tr>
               ))}
             </tbody>
