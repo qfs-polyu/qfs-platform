@@ -5,7 +5,7 @@ import {useLocale, useTranslations} from 'next-intl';
 import {usePathname, useRouter} from '@/i18n/navigation';
 import {createWheelGestures} from '@/components/demo/gestures';
 import OreSpecimen, {ORES, ORE_KIND} from '@/components/minerals/OreSpecimen';
-import {markIntroDone, readStudyPath, saveStudyPath, type StudyPath} from '@/lib/onboarding';
+import {markEnterHub, markIntroDone, readStudyPath, saveStudyPath, type StudyPath} from '@/lib/onboarding';
 import type {WelcomeData} from '@/lib/welcome-data';
 import {formatHkd, formatPercent} from '@/lib/story-format';
 import {sfx} from '@/lib/sfx';
@@ -306,12 +306,16 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
     if (n === 6) markIntroDone();
   }, []);
 
-  /** Marks the intro as seen and leaves it for a real page. */
+  /** Marks the intro as seen and leaves it for a real page behind a curtain of obsidian and champagne. */
   const leaveTo = (href: Exit, skipped: boolean) => {
     if (routeLeft.current) return;
     routeLeft.current = true;
     markIntroDone({skipped, studyPath: pathRef.current ?? undefined});
-    router.push(href);
+    const curtain = mqReduce().matches ? null : root.current?.querySelector<HTMLElement>('#exitCurtain');
+    curtain?.classList.add('go');
+    if (href === '/') markEnterHub();
+    // the curtain has covered the screen by the time the next page takes over
+    window.setTimeout(() => router.push(href), curtain ? 200 : 0);
   };
 
   /* ---------- everything that runs for as long as the intro is mounted ---------- */
@@ -1163,6 +1167,9 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
           <circle id="ripRing2" cx="0" cy="0" r="0" fill="none" stroke="#1E5C8E" strokeOpacity="0.28" strokeWidth="1.5" />
         </g>
       </svg>
+      <div id="exitCurtain" aria-hidden="true">
+        <i />
+      </div>
       <div id="grain" aria-hidden="true" />
       <div id="toast" className="mono" role="status" aria-live="polite" hidden={!toast}>
         {toast}

@@ -165,6 +165,10 @@ export function makeLantern(canvas: HTMLCanvasElement, opt: LanternOptions) {
     fade(v: number) {
       st.target = v;
     },
+    /** Puts the veil at this strength at once, with no fade: how a page that starts dark begins. */
+    snap(v: number) {
+      st.alpha = st.target = v;
+    },
     /** A burst of sparks in the colour of an ore, at canvas pixels. */
     burst(x: number, y: number, hex: string) {
       if (reduced()) return;

@@ -148,6 +148,16 @@ export function createTape(root: HTMLElement, tape: number[], onChange: (state: 
     if (state.started) deal();
     state = {...state, started: true, done: false, waiting: null, outcome: null};
     root.querySelector('#tapeFuture')?.removeAttribute('stroke');
+    // the dot at the end of the line goes at once, not after its slow fade, so it never flashes in the fog
+    const end = root.querySelector<SVGElement>('#tapeEnd');
+    if (end) {
+      end.style.transition = 'none';
+      end.style.opacity = '0';
+      requestAnimationFrame(() => {
+        end.style.transition = '';
+        end.style.opacity = '';
+      });
+    }
     layout();
     emit();
     const card = root.querySelector('#tapeCard');
@@ -256,10 +266,13 @@ export function createHubLantern(root: HTMLElement) {
     fade(v: number) {
       lamps.fade(v);
     },
-    enter(lit: boolean) {
+    enter(lit: boolean, instant = false) {
       lamps.resize();
       this.refresh();
-      lamps.fade(lit ? 0 : 1);
+      // the canvas is drawing now; the flat veil it wore before the script ran is let go
+      canvas.classList.remove('veil');
+      if (instant) lamps.snap(lit ? 0 : 1);
+      else lamps.fade(lit ? 0 : 1);
       lamps.running = !lit;
     }
   };

@@ -11,12 +11,15 @@ export default function SecretMark({
   found,
   dark,
   list,
+  text,
   onPick
 }: {
   k: number;
   found: boolean;
   dark: boolean;
   list: Secret[];
+  /** The note with its numbers already filled in; the raw message would still show them as names. */
+  text?: string;
   onPick: (k: number, anchor: HTMLElement) => void;
 }) {
   const s = list[k];
@@ -27,7 +30,7 @@ export default function SecretMark({
       data-secret={k}
       data-drop={SECRET_DROP[k]}
       disabled={!dark}
-      aria-label={`${s?.t ?? ''} · ${s?.d ?? ''}`}
+      aria-label={`${s?.t ?? ''} · ${text ?? s?.d ?? ''}`}
       aria-pressed={found}
       onClick={(e) => onPick(k, e.currentTarget)}
     >

@@ -7,10 +7,32 @@
  */
 
 export const INTRO_COOKIE = 'qfs_intro';
+/** Kept for the moment between leaving the intro and arriving at the hub, so that the hub can appear softly. */
+export const ENTER_HUB_KEY = 'qfs_enter_hub';
 /** The route a learner chose in scene 03 of the intro. */
 export type StudyPath = 'trading' | 'coding' | 'research' | 'undecided';
 /** The hub's two spectra: ultraviolet prospecting (dark) or the campfire (lit). */
 export type HubMode = 'dark' | 'campfire';
+
+/** Notes that the intro is handing over to the hub. */
+export function markEnterHub(): void {
+  try {
+    window.sessionStorage.setItem(ENTER_HUB_KEY, '1');
+  } catch {
+    // session storage can be blocked: the hub then simply appears
+  }
+}
+
+/** True once, when the hub was arrived at from the intro; the note is taken away as it is read. */
+export function takeEnterHub(): boolean {
+  try {
+    if (window.sessionStorage.getItem(ENTER_HUB_KEY) !== '1') return false;
+    window.sessionStorage.removeItem(ENTER_HUB_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const STUDY_PATHS: StudyPath[] = ['trading', 'coding', 'research', 'undecided'];
 const STORAGE = {studyPath: 'qfs_study_path', hubMode: 'qfs_hub_mode', sfx: 'qfs_sfx', secrets: 'qfs_secrets', tapeBest: 'qfs_tape_best'} as const;

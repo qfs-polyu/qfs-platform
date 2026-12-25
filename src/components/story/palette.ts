@@ -69,15 +69,15 @@ export const DEPTH_MARKS: [number, number][] = [[4, 20], [20, 100], [52, 260], [
 /** The sections of the hub's shelf, in order; each has a colour of its own. */
 export const SHELF_KEYS: ('trading' | 'coding' | 'research' | 'labs' | 'assign' | 'assess')[] = ['trading', 'coding', 'research', 'labs', 'assign', 'assess'];
 
-/** For each section of the hub: the ground, the distant wash and the colour of the price vein in the wall. Strong enough to tell one section from another. */
+/** For each section of the hub: the ground, the distant wash and the colour of the price vein in the wall — a faint glow from deep in the rock. */
 export const HUB_AMBIENT: Record<string, {bg: string; wash: string; vein: string}> = {
-  default: {bg: '#121110', wash: 'rgba(207, 166, 91, 0.24)', vein: '#D8B874'},
-  trading: {bg: '#221211', wash: 'rgba(210, 92, 66, 0.44)', vein: '#E07D62'},
-  coding: {bg: '#0E1824', wash: 'rgba(74, 148, 214, 0.44)', vein: '#6BAEE6'},
-  research: {bg: '#0D1E19', wash: 'rgba(58, 172, 138, 0.44)', vein: '#58C2A2'},
-  labs: {bg: '#22170D', wash: 'rgba(218, 146, 62, 0.46)', vein: '#E5A960'},
-  assign: {bg: '#1A1326', wash: 'rgba(154, 118, 218, 0.44)', vein: '#AE8EE6'},
-  assess: {bg: '#1F1A0E', wash: 'rgba(226, 182, 92, 0.44)', vein: '#ECC97A'}
+  default: {bg: '#11100F', wash: 'rgba(184, 146, 78, 0.14)', vein: '#C8A866'},
+  trading: {bg: '#191010', wash: 'rgba(168, 68, 48, 0.24)', vein: '#B8604A'},
+  coding: {bg: '#0C121A', wash: 'rgba(52, 112, 168, 0.24)', vein: '#558BB8'},
+  research: {bg: '#0B1512', wash: 'rgba(42, 132, 106, 0.24)', vein: '#469E84'},
+  labs: {bg: '#18120C', wash: 'rgba(176, 112, 46, 0.25)', vein: '#C48A48'},
+  assign: {bg: '#130F1B', wash: 'rgba(118, 86, 178, 0.24)', vein: '#8C72BD'},
+  assess: {bg: '#17130C', wash: 'rgba(186, 146, 68, 0.24)', vein: '#C9A65C'}
 };
 
 /** The seven ores set into the walls of the hub: which ore, where (percent of the viewport), its size, tilt and breathing period. */

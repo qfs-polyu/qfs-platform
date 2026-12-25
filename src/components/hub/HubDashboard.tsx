@@ -7,7 +7,7 @@ import OreSpecimen, {ORES} from '@/components/minerals/OreSpecimen';
 import useSession from '@/components/useSession';
 import {useLearningProgress} from '@/components/progress/useLearningProgress';
 import {isAdmin} from '@/lib/session';
-import {readHubPrefs, readStudyPath, saveHubPrefs} from '@/lib/onboarding';
+import {readHubPrefs, readStudyPath, saveHubPrefs, takeEnterHub} from '@/lib/onboarding';
 import {sfx} from '@/lib/sfx';
 import {formatPercent} from '@/lib/story-format';
 import {useNickname} from '@/lib/profile';
@@ -58,7 +58,8 @@ export default function HubDashboard({model}: {model: HubModel}) {
   const {state, signedIn, progress} = useLearningProgress();
   const nick = useNickname(session?.user ?? null);
 
-  const [dark, setDark] = useState(false);
+  // drawn dark from the first frame; a learner who chose the campfire is brought into the light once their choice is read
+  const [dark, setDark] = useState(true);
   const [sfxOn, setSfxOn] = useState(false);
   const [secrets, setSecrets] = useState<number[]>([]);
   const [openSecret, setOpenSecret] = useState<number | null>(null);
@@ -188,7 +189,31 @@ export default function HubDashboard({model}: {model: HubModel}) {
       setSecrets(next);
       saveHubPrefs({secrets: next});
       sfx().crystal(k);
-      if (next.length === secretList.length) showToast(t('badgeToast'), 5200);
+      if (next.length === secretList.length) {
+        // the sixth mark: two rings and a shower of sparks in the lamp's two colours, a chord, then the lights come back on
+        const lt = lantern.current;
+        if (lt) {
+          const r = anchor.getBoundingClientRect();
+          const ax = r.left + r.width / 2;
+          const ay = r.top + r.height / 2;
+          lt.lamp.ring(ax, ay);
+          timers.current.push(
+            window.setTimeout(() => {
+              lt.lamp.ring(ax, ay);
+              lt.lamp.burst(ax, ay, '#F2E2BA');
+              lt.lamp.burst(ax, ay, '#7EE0C3');
+            }, 180)
+          );
+        }
+        [0, 2, 5].forEach((note, i) => timers.current.push(window.setTimeout(() => sfx().crystal(note), i * 90)));
+        timers.current.push(
+          window.setTimeout(() => {
+            setOpenSecret(null);
+            setSpectrum('campfire');
+          }, 1500)
+        );
+        showToast(t('badgeToast'), 5200);
+      }
     }
     setOpenSecret(k);
     const pop = root.current?.querySelector<HTMLElement>('#uvPopover') ?? null;
@@ -197,7 +222,7 @@ export default function HubDashboard({model}: {model: HubModel}) {
 
   const renderSecret = (k: number, slotClass: string): ReactNode => (
     <span className={`uv-slot ${slotClass}`} data-slot={k} data-drop={k === 0 ? 'down' : 'up'}>
-      <SecretMark k={k} found={secrets.includes(k)} dark={dark} list={secretList} onPick={pickSecret} />
+      <SecretMark k={k} found={secrets.includes(k)} dark={dark} list={secretList} text={secretText(k)} onPick={pickSecret} />
     </span>
   );
 
@@ -212,7 +237,8 @@ export default function HubDashboard({model}: {model: HubModel}) {
     const unsubscribe = sound.subscribe(setSfxOn);
     setSfxOn(sound.on);
     const prefs = readHubPrefs();
-    setDark(prefs.mode === 'dark');
+    const startsDark = prefs.mode !== 'campfire';
+    setDark(startsDark);
     setSecrets(prefs.secrets);
     bestRef.current = prefs.tapeBest;
     setBest(prefs.tapeBest);
@@ -221,6 +247,8 @@ export default function HubDashboard({model}: {model: HubModel}) {
     const lt = createHubLantern(el);
     lantern.current = lt;
     lt.refresh();
+    // the veil is put in place at once, so the dark room never flashes bright
+    lt.enter(!startsDark, true);
     const tp = createTape(el, model.tape, (next) => {
       setTape(next);
       if (next.done && next.best > bestRef.current) {
@@ -316,10 +344,20 @@ export default function HubDashboard({model}: {model: HubModel}) {
     tapeRef.current = tape;
   });
 
-  // the veil follows the spectrum
+  // the veil follows the spectrum; the first pass is the lantern's own, already in place
+  const spectrumSet = useRef(false);
   useEffect(() => {
+    if (!spectrumSet.current) {
+      spectrumSet.current = true;
+      return;
+    }
     lantern.current?.enter(!dark);
   }, [dark]);
+
+  // arriving from the intro: the page surfaces softly, once
+  useLayoutEffect(() => {
+    if (takeEnterHub()) root.current?.querySelector<HTMLElement>('#hub')?.classList.add('reveal');
+  }, []);
 
   // the marks and the ores move when the page changes shape
   useLayoutEffect(() => {
@@ -589,7 +627,7 @@ export default function HubDashboard({model}: {model: HubModel}) {
         </footer>
       </main>
 
-      <canvas id="hubLanternCanvas" aria-hidden="true" />
+      <canvas id="hubLanternCanvas" className="veil" aria-hidden="true" />
       <div id="lanternHud" hidden={!dark}>
         <span id="lanternCount">{t('lanternCount', {n: secrets.length})}</span>
         <button type="button" className="pill" id="lanternOff" onClick={() => setSpectrum('campfire')}>
