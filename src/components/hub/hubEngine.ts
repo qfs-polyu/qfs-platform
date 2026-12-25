@@ -86,11 +86,41 @@ export function createTape(root: HTMLElement, tape: number[], onChange: (state: 
 
   const emit = () => onChange(state);
 
-  /** Deals a stretch of 25 days that is never the one just played. */
+  /** The move the five hidden days made, from the last known day to the end of the stretch. */
+  const move = () => (win[WIN - 1] - win[KNOWN - 1]) / win[KNOWN - 1];
+
+  // A shuffled deck of stretches of 25 days. No two stretches share a day, since their
+  // starts are at least 12 days apart, and none is so flat that the call is a coin toss.
+  // The deck is shuffled again once every stretch in it has been played.
+  const deck: number[] = [];
+  const shuffle = (skipFlat: boolean) => {
+    deck.length = 0;
+    let taken = -12;
+    for (let i = 0; i <= last; i++) {
+      if (i - taken < 12) continue;
+      const stretch = tape.slice(i, i + WIN);
+      const ret = (stretch[WIN - 1] - stretch[KNOWN - 1]) / stretch[KNOWN - 1];
+      if (skipFlat && Math.abs(ret) < 0.002) continue;
+      deck.push(i);
+      taken = i;
+    }
+    // a quiet tape may hold too few lively stretches: the flat ones are then let back in
+    if (skipFlat && deck.length < 2) {
+      shuffle(false);
+      return;
+    }
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+  };
+  /** Deals the next stretch from the deck; a fresh deck never begins with the stretch just played. */
   const deal = () => {
-    let next = 0;
-    if (last > 0) while (next === at) next = Math.floor(Math.random() * (last + 1));
-    at = next;
+    if (!deck.length) {
+      shuffle(true);
+      if (deck[0] === at && deck.length > 1) [deck[0], deck[1]] = [deck[1], deck[0]];
+    }
+    at = deck.pop() ?? 0;
     win = tape.slice(at, at + WIN);
     lo = Math.min(...win);
     span = Math.max(1e-9, Math.max(...win) - lo);
@@ -142,17 +172,39 @@ export function createTape(root: HTMLElement, tape: number[], onChange: (state: 
     raf = 0;
   };
 
+  // The clock runs only while the card can be seen: the part of the ten seconds already
+  // spent is kept, so a round that was left waits with the time it had.
+  let used = 0;
+  let inView = true;
+  const tick = (now: number) => {
+    const left = Math.max(0, 1 - (used + now - t0) / 10000);
+    if (timer) timer.style.transform = `scaleX(${left.toFixed(4)})`;
+    if (left > 0 && !state.done) raf = requestAnimationFrame(tick);
+    else if (!state.done) finish({k: 0, p: move(), win: null, timeout: true});
+  };
+  const pause = () => {
+    if (!raf) return;
+    used += performance.now() - t0;
+    stopTimer();
+  };
+  const resume = () => {
+    if (raf || !state.started || state.done || !inView) return;
+    t0 = performance.now();
+    raf = requestAnimationFrame(tick);
+  };
+
   /** Starts a round: the fog closes and the clock gives ten seconds to call the next move. Every round after the first deals new days. */
   const start = () => {
     if (state.started && state.waiting === null) return;
-    if (state.started) deal();
+    deal();
     state = {...state, started: true, done: false, waiting: null, outcome: null};
     root.querySelector('#tapeFuture')?.removeAttribute('stroke');
-    // the dot at the end of the line goes at once, not after its slow fade, so it never flashes in the fog
     const end = root.querySelector<SVGElement>('#tapeEnd');
     if (end) {
+      // the dot at the end of the line goes at once, not after its slow fade, so it never flashes in the fog
       end.style.transition = 'none';
       end.style.opacity = '0';
+      end.removeAttribute('stroke');
       requestAnimationFrame(() => {
         end.style.transition = '';
         end.style.opacity = '';
@@ -160,18 +212,11 @@ export function createTape(root: HTMLElement, tape: number[], onChange: (state: 
     }
     layout();
     emit();
-    const card = root.querySelector('#tapeCard');
-    card?.classList.remove('revealed', 'win', 'lose');
+    root.querySelector('#tapeCard')?.classList.remove('revealed', 'win', 'lose');
     if (timer) timer.style.transform = 'scaleX(1)';
-    t0 = performance.now();
-    const tick = (now: number) => {
-      const left = Math.max(0, 1 - (now - t0) / 10000);
-      if (timer) timer.style.transform = `scaleX(${left.toFixed(4)})`;
-      if (left > 0 && !state.done) raf = requestAnimationFrame(tick);
-      else if (!state.done) finish({k: 0, p: 0, win: null, timeout: true});
-    };
+    used = 0;
     stopTimer();
-    raf = requestAnimationFrame(tick);
+    resume();
   };
 
   const finish = (outcome: TapeOutcome) => {
@@ -183,36 +228,53 @@ export function createTape(root: HTMLElement, tape: number[], onChange: (state: 
     const card = root.querySelector('#tapeCard');
     card?.classList.add('revealed');
     if (outcome.win !== null) card?.classList.add(outcome.win ? 'win' : 'lose');
-    // the fog lifts and the five days are drawn in the colour of the move they made
+    // the fog lifts and the five days, and the dot at their end, take the colour of the move they made: up or down
+    const ink = outcome.p >= 0 ? '#3D947A' : '#B65840';
     const future = root.querySelector<SVGPathElement>('#tapeFuture');
     if (future) {
-      future.setAttribute('stroke', outcome.win === true ? '#3D947A' : outcome.win === false ? '#B65840' : '#CFA65B');
+      future.setAttribute('stroke', ink);
       future.style.strokeDashoffset = '0';
     }
+    root.querySelector('#tapeEnd')?.setAttribute('stroke', ink);
     emit();
   };
 
-  /** Coming near the card, or reaching it by keyboard, is enough to start a round. */
+  // coming near the card, or reaching it by keyboard, deals the first round; later rounds wait for the learner's own "next"
   const auto = () => {
-    if (!state.started || state.done) start();
+    if (!state.started) start();
   };
   const card = root.querySelector<HTMLElement>('#tapeCard');
   card?.addEventListener('pointerenter', auto);
   card?.addEventListener('focusin', auto);
+  // the clock holds while less than half of the card can be seen, or the page is in a background tab
+  const seen = ([entry]: IntersectionObserverEntry[]) => {
+    inView = !!entry?.isIntersecting;
+    if (inView) resume();
+    else pause();
+  };
+  const observer = card && typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(seen, {threshold: 0.5}) : null;
+  if (observer && card) observer.observe(card);
+  const onVisibility = () => {
+    if (document.hidden) pause();
+    else resume();
+  };
+  document.addEventListener('visibilitychange', onVisibility);
 
   return {
     layout,
     start,
-    /** Calls the next move: long when `dir` is 1, short when it is −1. One press is one answer: a round that is not running yet is dealt first. */
+    /** Calls the next move: long when `dir` is 1, short when it is −1. The first round begins with the first call; a finished one waits for "next". */
     call(dir: 1 | -1) {
-      if (!state.started || state.done) start();
+      if (!state.started) start();
       if (!state.started || state.done) return;
-      const p = (win[WIN - 1] - win[KNOWN - 1]) / win[KNOWN - 1];
+      const p = move();
       const flat = Math.abs(p) < 0.0005;
       finish({k: dir, p, win: flat ? null : dir * p > 0, timeout: false});
     },
     dispose() {
       stopTimer();
+      observer?.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
       card?.removeEventListener('pointerenter', auto);
       card?.removeEventListener('focusin', auto);
     }

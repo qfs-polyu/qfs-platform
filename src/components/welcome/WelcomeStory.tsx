@@ -4,7 +4,7 @@ import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type
 import {useLocale, useTranslations} from 'next-intl';
 import {usePathname, useRouter} from '@/i18n/navigation';
 import {createWheelGestures} from '@/components/demo/gestures';
-import OreSpecimen, {ORES, ORE_KIND} from '@/components/minerals/OreSpecimen';
+import OreSpecimen, {ORES, ORE_KIND, type OreKind} from '@/components/minerals/OreSpecimen';
 import {markEnterHub, markIntroDone, readStudyPath, saveStudyPath, type StudyPath} from '@/lib/onboarding';
 import type {WelcomeData} from '@/lib/welcome-data';
 import {formatHkd, formatPercent} from '@/lib/story-format';
@@ -48,6 +48,36 @@ const vars = (style: Record<string, string>) => style as CSSProperties;
  * scenes follow each other down the page. Every number is computed from the
  * platform's own price history and backtest engine.
  */
+/** How deep each of the seven scenes lies, in metres, and the ore that stands for it. */
+const DESCENT: {depth: number; ore: OreKind}[] = [
+  {depth: 0, ore: 'hex'},
+  {depth: -80, ore: 'prism'},
+  {depth: -160, ore: 'cluster'},
+  {depth: -260, ore: 'geode'},
+  {depth: -380, ore: 'star'},
+  {depth: -450, ore: 'cube'},
+  {depth: -500, ore: 'star'}
+];
+/** The ore that stands for each of the six levels of the metro. */
+const LEVEL_ORE: OreKind[] = ['hex', 'cluster', 'cube', 'prism', 'geode', 'star'];
+
+/** The colour the hub gives an ore, for the mini specimens of the intro. */
+const oreColorOf = (ore: OreKind) => ORES.find((o) => o.id === ore)?.g ?? ORES[0].g;
+
+/** A small specimen tag in the corner of a card: the ore of the scene, and how deep it lies. */
+function OreTag({ore, depth, names, place}: {ore: OreKind; depth: number; names: string[]; place: 'tr' | 'tr-in' | 'bc'}) {
+  return (
+    <span className={`ore-tag mono ${place}`} aria-hidden="true">
+      <span className="ore-mini" style={vars({'--c': oreColorOf(ore)})}>
+        <OreSpecimen kind={ore} />
+      </span>
+      <span>
+        {depth}m · {names[ORES.findIndex((o) => o.id === ore)] ?? ''}
+      </span>
+    </span>
+  );
+}
+
 export default function WelcomeStory({data, matrix, levelTopics}: {data: WelcomeData; matrix: number[][]; levelTopics: string[]}) {
   const t = useTranslations('welcome');
   const ts = useTranslations('story');
@@ -90,6 +120,10 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
   const steps = t.raw('steps') as Step[];
   const goals = t.raw('goals') as string[];
   const levelNames = t.raw('levels') as string[];
+  // what the opening chart does and does not show
+  const conds = t.raw('s0conds') as string[];
+  // the names the hub gives its six ores, in the order of ORES
+  const oreNames = (th.raw('ores') as {n: string}[]).map((o) => o.n);
   const coinSay = t.raw('coinSay') as string[];
   const c1b = t.raw('c1b') as string[];
   const c2b = t.raw('c2b') as string[];
@@ -118,6 +152,8 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
   const cave = useRef<ReturnType<typeof createCave> | null>(null);
 
   const topo = useMemo(() => caveTopoPaths(), []);
+  // the one vein of the whole intro: the days of 0700.HK, running through the back of every scene
+  const backVein = useMemo(() => veinPath(data.tape, 0, 1000, 190, 330), [data.tape]);
   const caveVeins = useMemo(
     () => [veinPath(data.tape.slice(0, 48), 80, 470, 225, 350), veinPath(data.tape.slice(112, 160), 520, 950, 180, 300)],
     [data.tape]
@@ -551,7 +587,9 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
 
   /* ---------- what is on screen ---------- */
   const sfxLabel = sfxOn ? ts('sndOn') : ts('sndOff');
-  const chapter = `${String(scene + 1).padStart(2, '0')} / 07 · ${chapters[scene]}`;
+  // the depth of the scene being read, shown with its chapter
+  const here = DESCENT[scene] ?? DESCENT[0];
+  const chapter = `${String(scene + 1).padStart(2, '0')} / 07 · ${here.depth}m · ${chapters[scene]}`;
   const caveDone = caveFound.length;
   const pathSet = !!path && path !== 'undecided';
   const cur = steps[step - 1];
@@ -578,6 +616,17 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
         <i className="wash-orb o2" />
         <i className="wash-orb o3" />
       </div>
+      {/* 地质剖面背景：极淡的岩层剪影，和一条贯穿页背的 0700.HK 石英矿脉 */}
+      <div id="storyCaveBg" aria-hidden="true">
+        <svg className="story-strata" viewBox="0 0 1000 500" preserveAspectRatio="none">
+          {STRATA.map((d, i) => (
+            <path key={i} className={i < 2 ? 'far' : 'near'} d={d} />
+          ))}
+        </svg>
+        <svg className="story-vein" viewBox="0 0 1000 500" preserveAspectRatio="none">
+          <path d={backVein.d} />
+        </svg>
+      </div>
 
       <main id="stage" aria-label={t('stageAria')}>
         {/* 00 · the cover hook */}
@@ -586,7 +635,14 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
             <p className="kick st">{t('s0kick')}</p>
             <h1 className="st d1">{t.rich('s0title', {peek: formatPercent(data.peek.total), em: (c) => <em>{c}</em>, br: () => <br />})}</h1>
             <p className="sub st d1">{t('s0sub')}</p>
+            {/* 前提条件：三条等宽的前提胶囊，提醒这段曲线只是样本内的历史拟合 */}
+            <div className="hook-conds mono st d2">
+              {conds.map((c) => (
+                <span key={c}>{c}</span>
+              ))}
+            </div>
             <div className="paper-card chartcard st d3">
+              <OreTag ore={DESCENT[0].ore} depth={DESCENT[0].depth} names={oreNames} place="bc" />
               <div className="bignum mono" id="bignum">
                 {bigNumber}
               </div>
@@ -625,6 +681,10 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
                 {hook === 'yes' ? t('s0pickedYes') : t('s0pickedNo')}
               </p>
               <p className="truth">{t.rich('s0truth', {honest: formatPercent(data.honest.total), b: (c) => <b>{c}</b>})}</p>
+              {/* 过拟合提示：同一条策略在没见过的数据上的真实成绩 */}
+              <p className="overfit">
+                {t.rich('s0overfit', {is: formatPercent(data.oos.is), oos: formatPercent(data.oos.oos), b: (c) => <b>{c}</b>})}
+              </p>
               <p className="teach">{t('s0teach')}</p>
               <button type="button" className="btn" id="s0next" onClick={(e) => goTo(1, {origin: originOf(e)})}>
                 {t('s0next')}
@@ -757,6 +817,7 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
                 <p className="note mono st d2">{t('s2note')}</p>
               </div>
               <div className="paper-card guess st d2" id="guessCard">
+                <OreTag ore={DESCENT[2].ore} depth={DESCENT[2].depth} names={oreNames} place="tr" />
                 <p className="kick">{t('s2guessKick')}</p>
                 <p className="guessq">{t('s2guessQ', {changes: data.changes, capital})}</p>
                 <div className="opts" id="guessOpts" role="group" aria-label={t('guessAria')}>
@@ -879,6 +940,10 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
                         <text className={`topic${on ? ' on' : ''}`} x={x} y={track === 'trading' ? y - 27 : y + 38} data-st={k}>
                           {levelNames[k]}
                         </text>
+                        {/* 每个等级站旁的迷你矿石，提前呼应首页的矿石收藏室 */}
+                        <foreignObject className="st-ore ore-mini" x={x - 7} y={track === 'trading' ? y + 22 : y - 38} width="14" height="14" aria-hidden="true" style={vars({'--c': oreColorOf(LEVEL_ORE[k] ?? 'hex')})}>
+                          <OreSpecimen kind={LEVEL_ORE[k] ?? 'hex'} />
+                        </foreignObject>
                       </g>
                     );
                   })}
@@ -929,6 +994,7 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
               </p>
             </div>
             <div className="paper-card stagecard st d3">
+              <OreTag ore={DESCENT[4].ore} depth={DESCENT[4].depth} names={oreNames} place="tr" />
               <svg className="flowlinks" id="flowLinks" preserveAspectRatio="none" aria-hidden="true" />
               <div id="flow" className="flow" hidden={showMatrix}>
                 {steps.map((s, i) => (
@@ -989,6 +1055,7 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
         <section {...sectionProps(5)}>
           <div className="wrap journal">
             <article className="page left paper-card st d1" id="pageLeft">
+              <OreTag ore={DESCENT[5].ore} depth={DESCENT[5].depth} names={oreNames} place="tr-in" />
               <button
                 type="button"
                 className={`seal${pressing ? ' stamping' : ''}`}
@@ -1096,6 +1163,14 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
                 </span>
                 <span className="rd">{path && path !== 'undecided' ? pathName(path) : t('pathUndecided')}</span>
               </div>
+              {/* 一排微光的矿石标本：前方黑金矿洞首页的引子 */}
+              <div className="ore-row st d3" aria-hidden="true">
+                {ORES.map((ore) => (
+                  <span key={ore.id} className="ore-slot ore-mini" style={vars({'--c': ore.g})}>
+                    <OreSpecimen kind={ore.id} />
+                  </span>
+                ))}
+              </div>
             </div>
             <div className="exits st d2">
               <button type="button" className="btn" data-exit="/" onClick={() => leaveTo('/', false)}>
@@ -1119,6 +1194,9 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
           <i>Q</i>QFS
         </span>
         <span id="chapter" className="mono">
+          <i className="ch-ore ore-mini" aria-hidden="true" style={vars({'--c': oreColorOf(here.ore)})}>
+            <OreSpecimen kind={here.ore} />
+          </i>
           {chapter}
         </span>
         <span className="spacer" />

@@ -189,8 +189,11 @@
 .qfs .reveal { max-width: 780px; width: 100%; padding: 14px 16px 14px 22px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 22px; align-items: center; text-align: left; animation: fade-in 500ms var(--ease) backwards; }
 .qfs .reveal .picked { grid-column: 1; margin: 0; font-size: 14px; color: var(--ink-muted); }
 .qfs .reveal .truth { grid-column: 1; margin: 0; font-family: var(--font-display); font-weight: 600; font-size: clamp(17px, 1.5vw, 20px); line-height: 1.38; }
+/* 过拟合提示：真相之下的浅色提示条 */
+.qfs .reveal .overfit { grid-column: 1; margin: 6px 0 0; padding: 7px 12px; font-size: 13.5px; line-height: 1.5; color: var(--ink); border-left: 2px solid var(--accent); border-radius: 0 10px 10px 0; background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.qfs .reveal .overfit b { font-family: var(--font-mono); font-weight: 700; color: var(--accent); }
 .qfs .reveal .teach { grid-column: 1; margin: 0; font-size: 14px; color: var(--ink-muted); }
-.qfs .reveal .btn { grid-column: 2; grid-row: 1 / span 3; }
+.qfs .reveal .btn { grid-column: 2; grid-row: 1 / span 4; }
 @keyframes fade-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 /* 01 非对称编辑拼贴（v3 起由「市场暗洞」提灯舞台取代，旧 .qgrid 已移除） */
@@ -897,3 +900,49 @@
 .qfs .guide-hint { margin: 14px 0 0; text-align: center; font-size: 12px; color: var(--ink-muted); }
 .qfs #lanternHud .guide-q { width: 26px; height: 26px; padding: 0; display: inline-grid; place-items: center; font-size: 13px; line-height: 1; }
 @media (prefers-reduced-motion: reduce) { .qfs .guide-card { animation: none; } }
+
+/* 导览 · 与首页同宗的质感：浅幕纸卡的金属高光外框（当前幕主色融暖金，斜向），左侧一道渐隐的金丝 */
+.qfs .paper-card { position: relative; }
+.qfs .paper-card::before { content: ''; position: absolute; inset: 0; padding: 1px; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 62%, #E2C27F) 0%, color-mix(in srgb, var(--accent) 22%, #CFA65B) 34%, rgba(207, 166, 91, 0.12) 60%, color-mix(in srgb, var(--accent) 40%, #E2C27F) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+.qfs .paper-card::after { content: ''; position: absolute; left: 1px; top: 22px; bottom: 22px; width: 2px; border-radius: 2px; pointer-events: none; opacity: 0.55;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--accent) 45%, #CFA65B) 30%, #E2C27F 70%, transparent); }
+
+/* 导览 · 地质剖面背景层：极淡的岩层剪影与一条贯穿页背的石英矿脉；暗幕里更清楚 */
+.qfs #storyCaveBg { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0.05; transition: opacity 1100ms var(--ease); }
+.qfs[data-dark] #storyCaveBg { opacity: 0.38; }
+.qfs #storyCaveBg svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.qfs #storyCaveBg .story-strata path { fill: rgb(var(--shade)); transition: fill 1100ms var(--ease); }
+.qfs #storyCaveBg .story-strata .near { opacity: 0.72; }
+.qfs #storyCaveBg .story-vein path { fill: none; stroke: var(--accent); stroke-width: 1.2; opacity: 0.1; transition: stroke 1100ms var(--ease); }
+
+/* 导览 · 顶栏：当前幕的矿石标本与下潜深度 */
+.qfs #chapter { position: relative; padding-left: 38px; }
+.qfs .ch-ore { position: absolute; left: 14px; top: 50%; translate: 0 -50%; width: 18px; height: 18px; display: block; }
+
+/* 导览 · 卡片角落的矿石标牌，与幕末的一排矿石 */
+.qfs .ore-tag { position: absolute; z-index: 2; display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 4px; border-radius: 999px; font-size: 10.5px; letter-spacing: 0.04em; white-space: nowrap; color: var(--ink-muted); background: color-mix(in srgb, var(--paper-solid) 82%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent); pointer-events: none; }
+.qfs .ore-tag .ore-mini { width: 20px; height: 20px; flex: none; }
+/* 骑在卡片上沿的标牌：内容排得满的卡片里也不压住任何文字 */
+.qfs .ore-tag.tr { top: -12px; right: 16px; }
+.qfs .ore-tag.tr-in { top: 12px; right: 14px; }
+.qfs .ore-tag.bc { bottom: 8px; left: 50%; translate: -50% 0; }
+/* 迷你矿石：晶面按首页的方式配色（--c 为矿石的颜色），不依赖首页的矿石容器 */
+.qfs .ore-mini { display: block; }
+.qfs .ore-mini svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.qfs .ore-mini .f { fill: color-mix(in srgb, var(--c) var(--fm), var(--mx)); }
+.qfs .ore-mini .hl { fill: none; stroke: color-mix(in srgb, var(--c) 40%, #fff); stroke-width: 0.5; stroke-linejoin: round; stroke-linecap: round; opacity: 0.7; }
+.qfs .ore-mini .f-core { fill: color-mix(in srgb, var(--c) 55%, #fff4d6); }
+.qfs .ore-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.qfs .ore-slot { width: 20px; height: 20px; opacity: 0.85; filter: drop-shadow(0 0 6px rgba(207, 166, 91, 0.45)); }
+
+/* Scene 00 · 前提条件：三枚等宽的前提胶囊 */
+.qfs .hook-conds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 12px; }
+.qfs .hook-conds span { display: block; padding: 5px 10px; border-radius: 999px; font-size: 11.5px; line-height: 1.35; text-align: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent); overflow-wrap: anywhere; }
+@media (max-width: 640px) { .qfs .hook-conds { grid-template-columns: 1fr; gap: 6px; } }
+/* 矮屏：图表卡片让出前提胶囊的高度，1280×720 也不溢出 */
+@media (max-height: 800px) and (min-width: 768px) {
+  .qfs .sc0 .chartcard { height: clamp(150px, 24vh, 200px); }
+  .qfs .sc0 .sub { margin-top: 10px; }
+}

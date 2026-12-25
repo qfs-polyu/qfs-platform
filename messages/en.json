@@ -635,7 +635,7 @@
     "metroAria": "Three tracks",
     "s0kick": "INTRODUCTION & GETTING STARTED · 3 MIN",
     "s0title": "A backtest says <em>{peek}</em>.{br}Would you invest?",
-    "s0sub": "A double moving-average strategy on Tencent (0700.HK) · real daily prices",
+    "s0sub": "Tencent (0700.HK), 5/20 moving averages · all you can see is a curve fitted on past data, with nothing tested out of sample",
     "s0range": "2024–2026 · 0700.HK",
     "s0base": "Value = 1",
     "s0yes": "Yes, I would",
@@ -646,6 +646,7 @@
     "s0pickedNo": "Your doubt is well placed.",
     "s0truth": "One strategy, the same prices. The only difference: whether the backtest peeked at each day’s closing price. The version you could actually trade returned <b>{honest}</b>.",
     "s0teach": "That is how we teach: the question comes first, the truth second.",
+    "s0overfit": "A word on overfitting: on the first half of the data this strategy made <b>{is}</b>; on the second half, data it had never seen, <b>{oos}</b>. A fine record tuned again and again on one stretch of history rarely holds up on another.",
     "s0next": "Keep exploring ↓",
     "s1kick": "HOW WE TEACH ① · PROBLEM-DRIVEN",
     "s1title": "Every unit starts with a real question",
@@ -826,7 +827,12 @@
     "s6exit1": "Open my hub (recommended)",
     "s6exit2": "Take the 5-minute placement assessment",
     "s6exit3": "Straight to the first L0 lesson: market basics",
-    "s6foot": "Sign in with your PolyU email to sync progress across devices."
+    "s6foot": "Sign in with your PolyU email to sync progress across devices.",
+    "s0conds": [
+      "Data: 0700.HK daily bars, 2024–2026",
+      "Fit: 5/20 moving averages · in-sample backtest only",
+      "Not disclosed: out-of-sample tests and real execution times"
+    ]
   },
   "story": {
     "sndOn": "Sound: on",
