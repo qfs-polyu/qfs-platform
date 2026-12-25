@@ -35,7 +35,7 @@ export function takeEnterHub(): boolean {
 }
 
 const STUDY_PATHS: StudyPath[] = ['trading', 'coding', 'research', 'undecided'];
-const STORAGE = {studyPath: 'qfs_study_path', hubMode: 'qfs_hub_mode', sfx: 'qfs_sfx', secrets: 'qfs_secrets', tapeBest: 'qfs_tape_best'} as const;
+const STORAGE = {studyPath: 'qfs_study_path', hubMode: 'qfs_hub_mode', sfx: 'qfs_sfx', secrets: 'qfs_secrets', tapeBest: 'qfs_tape_best', hubGuide: 'qfs_hub_guide'} as const;
 
 /** Search engines, link previews and page-speed tools: they are shown the hub and never the intro. */
 const SEARCH_BOTS = [
@@ -83,6 +83,16 @@ export function readStudyPath(): StudyPath | null {
 
 export function saveStudyPath(path: StudyPath): void {
   writeStorage(STORAGE.studyPath, path);
+}
+
+/** True once the welcome card of the hub's dark room has been shown. */
+export function hasSeenHubGuide(): boolean {
+  return readStorage(STORAGE.hubGuide) === 'done';
+}
+
+/** Notes that the welcome card of the hub's dark room has been shown, so it is not opened again on its own. */
+export function markHubGuideSeen(): void {
+  writeStorage(STORAGE.hubGuide, 'done');
 }
 
 export type HubPrefs = {mode: HubMode; sfx: boolean; secrets: number[]; tapeBest: number};

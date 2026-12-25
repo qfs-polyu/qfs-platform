@@ -7,7 +7,7 @@ import OreSpecimen, {ORES} from '@/components/minerals/OreSpecimen';
 import useSession from '@/components/useSession';
 import {useLearningProgress} from '@/components/progress/useLearningProgress';
 import {isAdmin} from '@/lib/session';
-import {readHubPrefs, readStudyPath, saveHubPrefs, takeEnterHub} from '@/lib/onboarding';
+import {hasSeenHubGuide, markHubGuideSeen, readHubPrefs, readStudyPath, saveHubPrefs, takeEnterHub} from '@/lib/onboarding';
 import {sfx} from '@/lib/sfx';
 import {formatPercent} from '@/lib/story-format';
 import {useNickname} from '@/lib/profile';
@@ -65,6 +65,10 @@ export default function HubDashboard({model}: {model: HubModel}) {
   const [openSecret, setOpenSecret] = useState<number | null>(null);
   const [selected, setSelected] = useState<Section | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
+  // the welcome card of the dark room, opened by itself on the first visit
+  const [guideOpen, setGuideOpen] = useState(false);
+  const guideOpenRef = useRef(false);
+  const closeGuideRef = useRef<(switchToCampfire: boolean) => void>(() => {});
   const [vaultSel, setVaultSel] = useState<number | null>(null);
   const [hint, setHint] = useState('');
   const [toast, setToast] = useState('');
@@ -84,6 +88,7 @@ export default function HubDashboard({model}: {model: HubModel}) {
   const callTape = useRef<(dir: 1 | -1) => void>(() => {});
 
   const secretList = t.raw('secrets') as Secret[];
+  const guideItems = t.raw('guide.items') as {i: string; t: string; d: string}[];
   const oreTaps = t.raw('oreTap') as string[];
   // read when an ore is knocked, so a change of language does not rebuild the page
   const oreTapsRef = useRef(oreTaps);
@@ -151,6 +156,13 @@ export default function HubDashboard({model}: {model: HubModel}) {
     setDark(mode === 'dark');
     saveHubPrefs({mode});
     sfx().switchClick(mode === 'dark');
+  };
+
+  /** Puts the welcome card away for good; with the lights on when the learner came to study. */
+  const closeGuide = (switchToCampfire: boolean) => {
+    markHubGuideSeen();
+    setGuideOpen(false);
+    if (switchToCampfire) setSpectrum('campfire');
   };
 
   /** The ground takes the colour of a section: the one being pointed at, else the one locked with its diamond. */
@@ -249,6 +261,11 @@ export default function HubDashboard({model}: {model: HubModel}) {
     lt.refresh();
     // the veil is put in place at once, so the dark room never flashes bright
     lt.enter(!startsDark, true);
+    // a first visit to the dark room is welcomed, once the page has settled
+    if (startsDark && !hasSeenHubGuide()) {
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      timers.current.push(window.setTimeout(() => setGuideOpen(true), calm ? 0 : 360));
+    }
     const tp = createTape(el, model.tape, (next) => {
       setTape(next);
       if (next.done && next.best > bestRef.current) {
@@ -279,6 +296,11 @@ export default function HubDashboard({model}: {model: HubModel}) {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement).tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      // the welcome card comes first: Esc puts it away, and the tape's L / S wait
+      if (guideOpenRef.current) {
+        if (e.key === 'Escape') closeGuideRef.current(false);
+        return;
+      }
       if (e.key === 'Escape') {
         // in order: close a note, leave the ultraviolet spectrum, release a locked section
         if (openRef.current !== null) setOpenSecret(null);
@@ -342,7 +364,14 @@ export default function HubDashboard({model}: {model: HubModel}) {
     selRef.current = selected;
     openRef.current = openSecret;
     tapeRef.current = tape;
+    guideOpenRef.current = guideOpen;
+    closeGuideRef.current = closeGuide;
   });
+
+  // the welcome card takes the keyboard while it is open
+  useEffect(() => {
+    if (guideOpen) root.current?.querySelector<HTMLElement>('#hubGuide .guide-actions .btn')?.focus();
+  }, [guideOpen]);
 
   // the veil follows the spectrum; the first pass is the lantern's own, already in place
   const spectrumSet = useRef(false);
@@ -643,6 +672,9 @@ export default function HubDashboard({model}: {model: HubModel}) {
         <button type="button" className="pill" id="lanternOff" onClick={() => setSpectrum('campfire')}>
           {t('lanternOff')}
         </button>
+        <button type="button" className="pill guide-q" aria-label={t('guide.reopenAria')} onClick={() => setGuideOpen(true)}>
+          ?
+        </button>
       </div>
       <div id="uvPopover" role="tooltip" className={openSecret !== null ? 'on' : undefined} hidden={openSecret === null}>
         {openSecret !== null && (
@@ -657,6 +689,49 @@ export default function HubDashboard({model}: {model: HubModel}) {
       </div>
       <div id="toast" className="mono" role="status" aria-live="polite" hidden={!toast}>
         {toast}
+      </div>
+      {/* 暗室首访说明卡：遮罩上点一下即可关闭，Esc 同样关闭 */}
+      <div
+        id="hubGuide"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="hubGuideTitle"
+        hidden={!guideOpen}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) closeGuide(false);
+        }}
+      >
+        <div className="guide-card">
+          <i className="gold-rim" aria-hidden="true" />
+          <button type="button" className="guide-x" aria-label={t('guide.closeAria')} onClick={() => closeGuide(false)}>
+            ×
+          </button>
+          <p className="guide-kick mono">{t('guide.kick')}</p>
+          <h2 id="hubGuideTitle">{t('guide.title')}</h2>
+          <p className="guide-intro">{t('guide.intro')}</p>
+          <ul className="guide-list">
+            {guideItems.map((item, k) => (
+              <li className="guide-item" key={k}>
+                <i className="guide-ic" aria-hidden="true">
+                  {item.i}
+                </i>
+                <div>
+                  <h3>{item.t}</h3>
+                  <p>{item.d}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="guide-actions">
+            <button type="button" className="btn" onClick={() => closeGuide(false)}>
+              {t('guide.ctaExplore')}
+            </button>
+            <button type="button" className="btn btn-warm" onClick={() => closeGuide(true)}>
+              {t('guide.ctaLearn')}
+            </button>
+          </div>
+          <p className="guide-hint">{t('guide.reopenHint')}</p>
+        </div>
       </div>
     </div>
   );

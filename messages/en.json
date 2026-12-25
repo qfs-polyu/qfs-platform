@@ -1018,7 +1018,34 @@
     "tapeSource": "Real daily closes · {range} · {n} bars",
     "explorer": "Explorer",
     "setNickname": "Set a nickname",
-    "editNickname": "Edit the nickname"
+    "editNickname": "Edit the nickname",
+    "guide": {
+      "kick": "WELCOME TO THE QFS VAULT",
+      "title": "Welcome to the QFS Quant Cavern",
+      "intro": "You’ve reached your Learning Hub — both your quant study map and an underground gallery of hidden artifacts.",
+      "items": [
+        {
+          "i": "🔦",
+          "t": "What the dark room is",
+          "d": "This is prospecting under an ultraviolet lamp: like quant research, you carry a light through the noise to find the signal. To return to full light at any time, click “Campfire Light”, or press Esc."
+        },
+        {
+          "i": "✦",
+          "t": "How to play",
+          "d": "Move your cursor to light the corners of the page, and click to collect the six dark-room marks that unlock the quant easter eggs hidden here. Collect all six for a burst of light and sound: the lamps come on by themselves and the Meteorite Seer badge is yours. The ores along both sides of the desk can be tapped too."
+        },
+        {
+          "i": "⛏",
+          "t": "How to start learning",
+          "d": "The 5-minute placement assessment is the best way to find your starting point, or begin with the L0 trading basics. Each level you pass lights a rarer ore in the Ore Vault."
+        }
+      ],
+      "ctaExplore": "🔦 Start Exploring",
+      "ctaLearn": "💡 Turn Lights On & Learn",
+      "reopenHint": "Reopen this guide anytime via “?” on the bottom lantern bar.",
+      "reopenAria": "View dark-room guide",
+      "closeAria": "Close guide"
+    }
   },
   "profile": {
     "label": "Nickname",
