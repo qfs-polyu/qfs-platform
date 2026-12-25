@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "npm run test:lessons && npm run test:assignments && npm run test:backtest && npm run test:research && npm run test:mistakes && npm run test:progress && npm run test:admin && npm run test:assessment && npm run test:pyodide && npm run test:nav && npm run test:scroll && npm run test:language",
+    "test": "npm run test:lessons && npm run test:assignments && npm run test:backtest && npm run test:research && npm run test:mistakes && npm run test:progress && npm run test:admin && npm run test:assessment && npm run test:pyodide && npm run test:nav && npm run test:scroll && npm run test:language && npm run test:welcome",
     "test:lessons": "node scripts/audit-lessons.mjs",
     "test:assignments": "node scripts/audit-assignments.mjs",
     "test:research": "node scripts/audit-research.mjs && node scripts/audit-research-electives.mjs",
@@ -22,7 +22,8 @@
     "test:nav": "node scripts/audit-nav.mjs",
     "test:language": "node scripts/audit-language.mjs",
     "test:backtest": "node scripts/audit-backtest.mjs",
-    "test:scroll": "node scripts/audit-scroll.mjs"
+    "test:scroll": "node scripts/audit-scroll.mjs",
+    "test:welcome": "node scripts/audit-welcome.mjs"
   },
   "dependencies": {
     "@codemirror/lang-python": "^6.2.1",

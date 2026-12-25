@@ -1,6 +1,8 @@
 @import "tailwindcss";
 /* the interactive demo (src/components/demo) is also built on its own, from demo-site */
 @import "../components/demo/demo.css";
+/* the intro (/welcome) and the hub (/): every rule in it is scoped to its own .qfs root */
+@import "../styles/story-hub.css";
 
 :root {
   --background: #ffffff;

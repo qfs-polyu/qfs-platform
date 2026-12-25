@@ -1,11 +1,17 @@
 import type {Metadata} from 'next';
-import {Geist, Geist_Mono} from 'next/font/google';
+import {
+  Fraunces,
+  Geist,
+  Geist_Mono,
+  JetBrains_Mono,
+  Noto_Serif_SC,
+  Plus_Jakarta_Sans
+} from 'next/font/google';
 import {NextIntlClientProvider, hasLocale} from 'next-intl';
 import {notFound} from 'next/navigation';
 import {setRequestLocale} from 'next-intl/server';
 import {routing} from '@/i18n/routing';
-import Header from '@/components/Header';
-import Footer from '@/components/Footer';
+import SiteShell from '@/components/SiteShell';
 import '../globals.css';
 
 const geistSans = Geist({
@@ -17,6 +23,34 @@ const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
   subsets: ['latin']
 });
+
+// The typefaces of the intro and the hub. Each one only exposes a variable;
+// every other page keeps the Geist fonts above.
+const fraunces = Fraunces({
+  variable: '--font-display-en',
+  weight: ['500', '600', '700'],
+  style: ['normal', 'italic'],
+  subsets: ['latin']
+});
+
+const notoSerifSC = Noto_Serif_SC({
+  variable: '--font-display-zh',
+  weight: ['600', '700']
+});
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  variable: '--font-sans-story',
+  weight: ['400', '500', '600', '700'],
+  subsets: ['latin']
+});
+
+const jetBrainsMono = JetBrains_Mono({
+  variable: '--font-mono-story',
+  weight: ['400', '500', '700'],
+  subsets: ['latin']
+});
+
+const storyFonts = [fraunces.variable, notoSerifSC.variable, plusJakartaSans.variable, jetBrainsMono.variable].join(' ');
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({locale}));
@@ -56,14 +90,10 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} className="scroll-smooth">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} flex min-h-screen flex-col antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} ${storyFonts} flex min-h-screen flex-col antialiased`}
       >
         <NextIntlClientProvider>
-          <Header />
-          <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
-            {children}
-          </main>
-          <Footer />
+          <SiteShell>{children}</SiteShell>
         </NextIntlClientProvider>
       </body>
     </html>

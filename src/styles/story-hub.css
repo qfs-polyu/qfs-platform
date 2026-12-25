@@ -1,0 +1,852 @@
+/* QFS /welcome 七幕导览与黑金矿洞 Hub 的完整样式表。
+   由已验收原型 previews/qfs-intro-hub-prototype.html（v3.3）作用域化派生：所有规则限定在 .qfs 根节点内，
+   不影响站内其它路由。黑金 tokens 与 HUB_AMBIENT 色表见第 14 节；React 落地所需的少量补充见第 15 节。 */
+
+
+/* ===== 1. 档案颜料 tokens（规格书 §3.1） ===== */
+.qfs {
+  --ink: #201D1A; --ink-muted: rgba(32, 29, 26, 0.62); --ink-faint: rgba(32, 29, 26, 0.36);
+  --line: rgba(32, 29, 26, 0.10); --line-strong: rgba(32, 29, 26, 0.18);
+  --paper: rgba(255, 253, 249, 0.78); --paper-solid: #FFFDF9;
+  --p-hub-bg: #F7F3EC; --p-hub-accent: #201D1A; --p-hub-gold: #B87333; --p-hub-wash: #E8DFD1; --p-hub-shade: 46, 36, 28;
+  --p-trading-bg: #FBF0EB; --p-trading-accent: #C04A2B; --p-trading-wash: #F2C5B0; --p-trading-shade: 168, 66, 38;
+  --p-coding-bg: #EDF3F9; --p-coding-accent: #1E5C8E; --p-coding-wash: #BFD9F2; --p-coding-shade: 30, 92, 142;
+  --p-research-bg: #ECF5F1; --p-research-accent: #1F6E5A; --p-research-wash: #BBE0D2; --p-research-shade: 31, 110, 90;
+  --p-labs-bg: #F8EADB; --p-labs-accent: #A9622B; --p-labs-wash: #EBCBA8; --p-labs-shade: 138, 82, 38;
+  --p-assign-bg: #F3EFF8; --p-assign-accent: #62468F; --p-assign-wash: #D9CCE9; --p-assign-shade: 98, 70, 143;
+  --p-assess-bg: #FCF6E8; --p-assess-accent: #9C6D14; --p-assess-wash: #F2DFB0; --p-assess-shade: 156, 109, 20;
+  --p-dark-bg: #181615; --p-dark-ink: #FAF5EC; --p-dark-muted: rgba(250, 245, 236, 0.66); --p-dark-accent: #E2B36B; --p-dark-wash: #4A3321; --p-dark-line: rgba(250, 245, 236, 0.16);
+  /* 当前幕画布（由 JS 按幕切换） */
+  --bg: var(--p-labs-bg); --accent: var(--p-labs-accent); --wash: var(--p-labs-wash); --shade: var(--p-labs-shade);
+  --font-display: var(--font-display-en), var(--font-display-zh), "Source Han Serif SC", "STZhongsong", "PingFang SC", "Microsoft YaHei", Georgia, serif;
+  --font-sans: var(--font-sans-story), "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: var(--font-mono-story), "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.qfs[data-dark] {
+  --ink: var(--p-dark-ink); --ink-muted: var(--p-dark-muted); --ink-faint: rgba(250, 245, 236, 0.38);
+  --line: var(--p-dark-line); --line-strong: rgba(250, 245, 236, 0.28);
+  --paper: rgba(40, 35, 31, 0.62); --paper-solid: #24201D;
+}
+
+/* ===== 2. 基础 ===== */
+.qfs * { box-sizing: border-box; }
+.qfs [hidden] { display: none !important; }
+.qfs {
+  font: 16px/1.68 var(--font-sans); color: var(--ink); background: var(--bg); min-height: 100vh;
+  transition: background-color 1100ms var(--ease), color 1100ms var(--ease);
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+.qfs button { font: inherit; color: inherit; cursor: pointer; }
+.qfs a { color: inherit; }
+.qfs svg text { user-select: none; }
+.qfs .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.qfs .wrap { width: 100%; }
+.qfs .w860 { max-width: 860px; margin: 0 auto; }
+.qfs .w980 { max-width: 980px; margin: 0 auto; }
+.qfs .w1040 { max-width: 1040px; margin: 0 auto; }
+.qfs .center { text-align: center; }
+.qfs .tiny { font-size: 12px; color: var(--ink-muted); margin: 8px 0 0; }
+.qfs .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font: 600 14px var(--font-sans); cursor: pointer; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.qfs .linkbtn:hover { text-decoration-color: var(--accent); }
+
+/* ===== 3. L2 纸纹 + L3 水彩光晕（§3.4） ===== */
+.qfs #grain {
+  position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: 0.036; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  background-size: 220px 220px;
+  transition: opacity 1100ms var(--ease);
+}
+.qfs[data-dark] #grain { mix-blend-mode: screen; opacity: 0.045; }
+.qfs #ambient { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.qfs .wash-orb {
+  position: absolute; display: block; border-radius: 50%; filter: blur(92px); background-color: var(--wash);
+  transition: background-color 1100ms var(--ease); will-change: transform;
+}
+.qfs .o1 { width: 62vw; height: 62vw; left: -14vw; top: -20vw; opacity: 0.70; animation: orb-float 22s ease-in-out infinite alternate; }
+.qfs .o2 { width: 52vw; height: 52vw; right: -14vw; top: 6vh; opacity: 0.58; animation: orb-float 26s ease-in-out infinite alternate-reverse; }
+.qfs .o3 { width: 48vw; height: 48vw; left: 30vw; bottom: -24vw; opacity: 0.64; background-color: color-mix(in srgb, var(--orb-accent, var(--accent)) var(--orb-ratio, 12%), transparent); animation: orb-float 19s ease-in-out infinite alternate; transition: background-color 1100ms var(--ease); }
+.qfs[data-view="hub"] .o3 { transition-duration: 650ms; }
+@keyframes orb-float {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  45% { transform: translate3d(7vw, 3vh, 0) scale(1.09); }
+  100% { transform: translate3d(-5vw, -3vh, 0) scale(0.95); }
+}
+.qfs[data-view="hub"] .wash-orb { transition-duration: 650ms; }
+
+/* ===== 4. 字体三重奏（§3.3） ===== */
+.qfs h1 { font-family: var(--font-display); font-weight: 600; font-size: clamp(30px, 4.1vw, 52px); line-height: 1.18; letter-spacing: -0.015em; margin: 0; font-optical-sizing: auto; }
+.qfs:lang(zh) h1 { font-weight: 700; letter-spacing: -0.01em; }
+.qfs h1 em { font-style: italic; }
+.qfs h2 { font: 600 18px/1.3 var(--font-sans); margin: 0; letter-spacing: -0.01em; }
+.qfs h3 { font: 600 17px/1.3 var(--font-sans); margin: 0; }
+.qfs .kick { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); margin: 0 0 14px; font-weight: 500; transition: color 1100ms var(--ease); }
+.qfs .sub { font-size: 17px; color: var(--ink-muted); margin: 14px 0 0; max-width: 560px; }
+.qfs .center .sub { margin-inline: auto; }
+
+/* ===== 5. 按钮 / 透光纸卡（L4） ===== */
+.qfs .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; padding: 13px 26px;
+  background: var(--accent); color: #FFFDF9; font: 600 15px var(--font-sans); cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 10px 24px -10px rgba(var(--shade), 0.55);
+  transition: transform 220ms var(--ease), box-shadow 220ms ease, background-color 1100ms var(--ease);
+}
+.qfs .btn:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 14px 30px -10px rgba(var(--shade), 0.6); }
+.qfs .btn:active { transform: translateY(0) scale(0.98); }
+.qfs .btn-ghost {
+  background: rgba(255, 253, 249, 0.5); color: var(--ink); border: 1px solid var(--line-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.qfs .btn:disabled { opacity: 0.45; cursor: default; transform: none; box-shadow: none; }
+.qfs .btn.sm { padding: 9px 18px; font-size: 13px; }
+.qfs .pill {
+  border: 1px solid var(--line-strong); background: rgba(255, 253, 249, 0.42); color: var(--ink); border-radius: 999px; padding: 7px 14px;
+  font: 600 13px var(--font-sans); white-space: nowrap; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); cursor: pointer;
+  transition: border-color 200ms, background-color 200ms, transform 200ms, color 1100ms var(--ease);
+}
+.qfs .pill:hover { border-color: var(--accent); transform: translateY(-1px); }
+.qfs .pill.lang b { font-weight: 500; opacity: 0.55; }
+.qfs .pill.lang b.on { font-weight: 700; opacity: 1; }
+.qfs .paper-card {
+  position: relative; background: var(--paper); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line); border-radius: 18px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 14px 36px -16px rgba(var(--shade), 0.18), 0 2px 6px rgba(var(--shade), 0.06);
+  transition: transform 320ms var(--ease), box-shadow 320ms ease, border-color 320ms ease;
+}
+.qfs[data-dark] .paper-card { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 14px 36px -16px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.3); }
+.qfs .lift:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--accent) 36%, transparent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 20px 44px -14px rgba(var(--shade), 0.26); }
+.qfs :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* ===== 6. 舞台与 950ms 叠化转场（§4） ===== */
+.qfs #stage { position: fixed; inset: 0; z-index: 10; overflow: hidden; }
+.qfs .scene {
+  position: absolute; inset: 0; display: flex; align-items: center; align-items: safe center; justify-content: center;
+  padding: 92px clamp(24px, 5vw, 72px) 40px; overflow: auto;
+  opacity: 0; visibility: hidden; pointer-events: none;
+}
+.qfs .scene.is-active { opacity: 1; visibility: visible; pointer-events: auto; }
+.qfs .is-leaving { visibility: visible !important; pointer-events: none !important; animation: scene-leave 380ms cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+@keyframes scene-leave { from { opacity: 1; transform: none; filter: blur(0); } to { opacity: 0; transform: scale(0.982) translateY(var(--ly, -12px)); filter: blur(6px); } }
+.qfs .st { --d: 0ms; }
+.qfs .d1 { --d: 80ms; } .qfs .d2 { --d: 150ms; } .qfs .d3 { --d: 210ms; }
+.qfs .is-active .st { animation: rise 680ms var(--ease) backwards; animation-delay: var(--d); }
+@keyframes rise { from { opacity: 0; transform: translateY(20px); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
+.qfs #rippleOverlay { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 25; pointer-events: none; display: none; }
+.qfs #rippleOverlay.on { display: block; }
+.qfs .fade { opacity: 0 !important; pointer-events: none !important; }
+
+/* ===== 7. 顶部浮层栏与圆点导航（§5.1） ===== */
+.qfs #chrome {
+  position: fixed; inset: 0 0 auto 0; height: 60px; z-index: 30; display: flex; align-items: center; gap: 14px;
+  padding: 0 clamp(16px, 3vw, 32px); color: var(--ink);
+  background: color-mix(in srgb, var(--bg) 36%, transparent); backdrop-filter: blur(10px) saturate(1.1); -webkit-backdrop-filter: blur(10px) saturate(1.1);
+  transition: color 1100ms var(--ease), opacity 320ms ease, background-color 1100ms var(--ease);
+}
+.qfs #progress { position: absolute; top: 0; left: 0; height: 2px; width: 14.28%; background: var(--accent); transition: width 700ms var(--ease), background-color 1100ms var(--ease); }
+.qfs .logo { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: 0.06em; font-size: 15px; }
+.qfs .logo i { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--ink); color: var(--bg); font: 600 15px var(--font-display); font-style: normal; transition: background-color 1100ms var(--ease), color 1100ms var(--ease); }
+.qfs #chapter { font-size: 12px; letter-spacing: 0.12em; color: var(--ink-muted); padding-left: 14px; border-left: 1px solid var(--line-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color 1100ms var(--ease); }
+.qfs .spacer { flex: 1; }
+.qfs #dots { position: fixed; right: 18px; top: 50%; transform: translateY(-50%); z-index: 30; display: grid; gap: 10px; transition: opacity 320ms ease; }
+.qfs #dots button {
+  position: relative; width: 10px; height: 10px; border-radius: 999px; border: 1.5px solid var(--ink-faint); background: transparent; padding: 0;
+  transition: height 320ms var(--ease), background-color 400ms, border-color 400ms;
+}
+.qfs #dots button.on { height: 24px; background: var(--accent); border-color: var(--accent); }
+.qfs #dots button::after {
+  content: attr(data-tip); position: absolute; right: 18px; top: 50%; translate: 0 -50%; background: var(--ink); color: var(--bg);
+  font: 500 12px var(--font-sans); padding: 4px 9px; border-radius: 8px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 200ms;
+}
+.qfs #dots button:hover::after { opacity: 1; }
+
+/* ===== 8. 七幕（§5.2） ===== */
+/* 通用网格 */
+.qfs .split-e .narr h1, .qfs .split-g .narr h1 { font-size: clamp(28px, 3.5vw, 46px); }
+.qfs .split-e { max-width: 1200px; display: grid; grid-template-columns: minmax(0, 4.6fr) minmax(0, 7.4fr); gap: clamp(28px, 4vw, 64px); align-items: center; }
+.qfs .split-g { max-width: 1040px; display: grid; grid-template-columns: minmax(0, 5.5fr) minmax(0, 6.5fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
+
+/* 00 居中序幕 */
+.qfs .sc0 { padding-top: 84px; }
+.qfs .sc0 .wrap { display: grid; justify-items: center; gap: 18px; }
+.qfs .sc0.revealed .wrap { gap: 12px; }
+.qfs .sc0.revealed .chartcard { height: clamp(150px, 22vh, 210px); }
+.qfs .chartcard { width: 100%; height: clamp(200px, 30vh, 290px); padding: 18px 20px 12px; overflow: hidden; }
+.qfs .bignum { position: absolute; left: 22px; top: 16px; font-size: clamp(28px, 3.2vw, 44px); font-weight: 700; letter-spacing: -0.02em; line-height: 1; color: var(--accent); transition: color 1100ms var(--ease); }
+.qfs .range { position: absolute; right: 22px; top: 20px; font-size: 12px; letter-spacing: 0.08em; color: var(--ink-muted); }
+.qfs #hookChart { width: 100%; height: 100%; display: block; overflow: visible; }
+.qfs #hookBase { stroke: var(--ink-faint); transition: stroke 1100ms var(--ease); }
+.qfs #hookPath { stroke: var(--accent); transition: stroke 1100ms var(--ease); }
+.qfs #hookDot { fill: var(--accent); transition: fill 1100ms var(--ease); }
+.qfs #hookHalo { stroke: var(--accent); transform-box: fill-box; transform-origin: center; animation: breath 2.4s ease-in-out infinite; transition: stroke 1100ms var(--ease); }
+@keyframes breath { 0%, 100% { transform: scale(1); opacity: 0.7; } 50% { transform: scale(2.2); opacity: 0; } }
+.qfs #areaGrad stop { stop-color: var(--accent); transition: stop-color 1100ms var(--ease); }
+.qfs .axl { font-family: var(--font-mono); font-size: 11px; fill: var(--ink-muted); }
+.qfs .cap { position: absolute; left: 22px; bottom: 10px; margin: 0; font-size: 13px; color: var(--ink-muted); }
+.qfs #burst { position: absolute; left: 50%; top: 46%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 3px solid var(--accent); opacity: 0; pointer-events: none; }
+.qfs #burst.go { animation: burst 900ms cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+@keyframes burst { 0% { opacity: 0.9; transform: scale(0.2); } 100% { opacity: 0; transform: scale(14); } }
+.qfs .choice { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.qfs .reveal { max-width: 780px; width: 100%; padding: 14px 16px 14px 22px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 22px; align-items: center; text-align: left; animation: fade-in 500ms var(--ease) backwards; }
+.qfs .reveal .picked { grid-column: 1; margin: 0; font-size: 14px; color: var(--ink-muted); }
+.qfs .reveal .truth { grid-column: 1; margin: 0; font-family: var(--font-display); font-weight: 600; font-size: clamp(17px, 1.5vw, 20px); line-height: 1.38; }
+.qfs .reveal .teach { grid-column: 1; margin: 0; font-size: 14px; color: var(--ink-muted); }
+.qfs .reveal .btn { grid-column: 2; grid-row: 1 / span 3; }
+@keyframes fade-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* 01 非对称编辑拼贴（v3 起由「市场暗洞」提灯舞台取代，旧 .qgrid 已移除） */
+
+/* 02 上下实验台 */
+.qfs .bench { display: grid; gap: 20px; }
+.qfs .bench-top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(20px, 3vw, 40px); align-items: center; }
+.qfs .bench .note { font-size: 12px; letter-spacing: 0.04em; color: var(--ink-muted); margin: 10px 0 0; }
+.qfs .guess { padding: 18px 22px; border-radius: 22px; transition: border-color 400ms ease; }
+.qfs .guess.ok { border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+.qfs .guess .kick { margin-bottom: 8px; }
+.qfs .guessq { margin: 0 0 12px; font-size: 15px; line-height: 1.55; }
+.qfs .opts { display: flex; gap: 8px; flex-wrap: wrap; }
+.qfs .opt { border: 1px solid var(--line-strong); background: rgba(255, 253, 249, 0.5); border-radius: 999px; padding: 7px 16px; font-family: var(--font-mono); font-size: 14px; transition: all 200ms; }
+.qfs .opt:hover { border-color: var(--accent); }
+.qfs .opt.right { background: var(--accent); border-color: var(--accent); color: #fff; }
+.qfs .opt.wrong { border-color: #C04A2B; color: #C04A2B; }
+.qfs .opt.dim { opacity: 0.45; }
+.qfs .fb { margin: 10px 0 0; font-size: 14px; min-height: 22px; color: var(--ink-muted); }
+.qfs .bench-bottom { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; padding: 20px 24px 22px; }
+.qfs .sliderrow { display: flex; align-items: center; gap: 14px; }
+.qfs .sliderrow label { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.qfs input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; height: 6px; border-radius: 999px; background: linear-gradient(90deg, var(--accent) var(--p, 20%), rgba(32, 29, 26, 0.12) var(--p, 20%)); outline-offset: 6px; cursor: pointer; }
+.qfs input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #FFFDF9; border: 2px solid var(--accent); box-shadow: 0 4px 12px rgba(var(--shade), 0.35); transition: transform 200ms; }
+.qfs input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.12); }
+.qfs input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #FFFDF9; border: 2px solid var(--accent); }
+.qfs .sliderrow output { min-width: 64px; text-align: right; font-weight: 700; font-size: 14px; }
+.qfs .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.qfs .stat { border-radius: 14px; background: rgba(255, 253, 249, 0.6); border: 1px solid var(--line); padding: 10px 12px; min-width: 0; }
+.qfs[data-dark] .stat { background: rgba(255, 255, 255, 0.04); }
+.qfs .stat span { display: block; font-size: 11px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qfs .stat b { font-family: var(--font-mono); font-weight: 700; font-size: clamp(15px, 1.3vw, 19px); white-space: nowrap; }
+.qfs .bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-items: end; height: 190px; padding-top: 10px; }
+.qfs .bar { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; gap: 8px; height: 100%; }
+.qfs .bar .val { font-size: 12px; font-weight: 700; color: var(--bc); }
+.qfs .bar .col { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 100%; }
+.qfs .bar i { display: block; position: relative; width: min(54px, 70%); height: 20%; border-radius: 10px 10px 5px 5px; background: linear-gradient(180deg, color-mix(in srgb, var(--bc) 72%, #fff) 0%, var(--bc) 100%); box-shadow: 0 -8px 20px -8px color-mix(in srgb, var(--bc) 65%, transparent); transition: height 420ms var(--ease); }
+.qfs .bar i::before { content: ''; position: absolute; left: 4px; right: 4px; top: 0; height: 14px; border-radius: 8px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), transparent); }
+.qfs .bar > span { font-size: 12px; color: var(--ink-muted); white-space: nowrap; }
+
+/* 03 宽幅丝带画卷 */
+.qfs .spread { display: grid; justify-items: center; gap: 12px; }
+.qfs .spread .sub { max-width: 620px; }
+.qfs .metrocard { width: 100%; padding: 10px 18px 4px; }
+.qfs #metro { width: 100%; height: auto; display: block; }
+.qfs #metro .ln { fill: none; stroke-width: 6; stroke-linecap: round; opacity: 0.95; transition: opacity 400ms ease, stroke-width 400ms var(--ease); }
+.qfs #metro .lad { fill: none; stroke: var(--ink-faint); stroke-width: 2.5; stroke-dasharray: 2 9; stroke-linecap: round; transition: opacity 400ms, stroke 400ms; }
+.qfs #metro .st { fill: var(--paper-solid); stroke-width: 4; transition: opacity 400ms, stroke-width 400ms; }
+.qfs #metro .lid { font-family: var(--font-mono); font-size: 11px; font-weight: 700; fill: var(--ink); text-anchor: middle; }
+.qfs #metro .topic { font-family: var(--font-sans); font-size: 12px; fill: var(--ink-muted); text-anchor: middle; }
+.qfs #metro .tname { font-family: var(--font-mono); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; }
+.qfs #metro.haspath .ln { opacity: 0.2; }
+.qfs #metro.haspath .ln.on { opacity: 1; stroke-width: 8; }
+.qfs #metro.haspath .st, .qfs #metro.haspath .lid, .qfs #metro.haspath .topic { opacity: 0.4; }
+.qfs #metro.haspath .st.on, .qfs #metro.haspath .lid.on, .qfs #metro.haspath .topic.on { opacity: 1; }
+.qfs #metro.haspath .lad { opacity: 0.3; }
+.qfs #metro.haspath .lad.on { opacity: 1; stroke: var(--accent); }
+.qfs #metro.allpaths .ln { opacity: 1; stroke-width: 7; }
+.qfs #metro.allpaths .st, .qfs #metro.allpaths .lid, .qfs #metro.allpaths .topic, .qfs #metro.allpaths .lad { opacity: 1; }
+.qfs .chips { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.qfs .chip { border: 1px solid var(--line-strong); background: rgba(255, 253, 249, 0.55); backdrop-filter: blur(8px); border-radius: 999px; padding: 9px 18px; font-weight: 600; font-size: 14px; transition: all 260ms var(--ease); }
+.qfs .chip:hover { border-color: var(--accent); transform: translateY(-1px); }
+.qfs .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 18px -8px rgba(var(--shade), 0.5); }
+.qfs .saved { font-size: 11px; letter-spacing: 0.1em; color: var(--ink-muted); margin: -6px 0 0; min-height: 16px; }
+
+/* 04 左文右生态中枢 */
+.qfs .stagecard { padding: 16px 12px 16px 18px; overflow: visible; }
+.qfs .flow { display: grid; gap: 4px; padding-right: 72px; }
+.qfs .flowlinks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.qfs .flowlinks .lk { fill: none; stroke: var(--line-strong); stroke-width: 2.5; stroke-linecap: round; }
+.qfs .flowlinks .lk.lit { stroke: url(#inkGrad); stroke-dashoffset: 0 !important; transition: stroke-dashoffset 520ms var(--ease); transition-delay: calc(var(--k) * 110ms); }
+.qfs .flowlinks .loop { stroke-dasharray: 3 7; stroke: var(--ink-faint); stroke-width: 2; transition: stroke 500ms ease 500ms; }
+.qfs .flowlinks .loop.lit { stroke: #9C6D14; }
+.qfs .node { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: center; text-align: left; background: none; border: 0; padding: 6px 10px; border-radius: 14px; cursor: pointer; transition: background-color 200ms; }
+.qfs .node:hover { background: color-mix(in srgb, var(--c) 9%, transparent); }
+.qfs .node .c { position: relative; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; border: 2px solid var(--c); background: var(--paper-solid); color: var(--c); transition: background-color 420ms ease, color 420ms ease, border-color 420ms; transition-delay: calc(var(--k) * 110ms); }
+.qfs .node.lit .c { background: var(--c); color: #FFFDF9; }
+.qfs .node .c .ring { position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--c); opacity: 0; pointer-events: none; }
+.qfs .node .c.pulse .ring { animation: node-burst 700ms ease-out; }
+@keyframes node-burst { 0% { opacity: 0.8; transform: scale(1); } 100% { opacity: 0; transform: scale(2.6); } }
+.qfs .node .tx { display: grid; gap: 1px; min-width: 0; transition: opacity 420ms; transition-delay: calc(var(--k) * 110ms); }
+.qfs .node b { font-size: 15px; }
+.qfs .node small { font-size: 12.5px; color: var(--ink-muted); }
+.qfs .node:not(.lit) { opacity: 0.62; }
+.qfs .node:not(.lit) .tx { opacity: 0.8; }
+.qfs .detail { padding: 16px 20px; margin-top: 18px; }
+.qfs .detail .kick { margin-bottom: 6px; }
+.qfs .detail h3 { font-size: 17px; margin-bottom: 4px; }
+.qfs .detail p { margin: 0; font-size: 14px; color: var(--ink-muted); }
+.qfs .row { display: flex; gap: 10px; margin-top: 16px; }
+.qfs .matrix { animation: swap 320ms ease; }
+.qfs .matrix[hidden] { display: none; }
+.qfs .mgrid { width: 100%; border-collapse: collapse; font-size: 14px; }
+.qfs .mgrid th { font: 600 12px var(--font-sans); text-align: center; padding: 8px 6px; color: var(--ink-muted); border-bottom: 1px solid var(--line-strong); }
+.qfs .mgrid th:first-child, .qfs .mgrid td:first-child { text-align: left; }
+.qfs .mgrid th i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.qfs .mgrid td { padding: 9px 6px; border-bottom: 1px solid var(--line); text-align: center; }
+.qfs .mgrid td:first-child { display: flex; align-items: center; gap: 10px; }
+.qfs .mgrid td:first-child b { font-family: var(--font-mono); width: 28px; }
+.qfs .mgrid td:first-child span { font-size: 13px; color: var(--ink-muted); }
+.qfs .cnt { display: inline-grid; place-items: center; min-width: 30px; height: 28px; border-radius: 9px; font-weight: 700; background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); }
+.qfs .zero { color: var(--ink-faint); }
+@keyframes swap { from { opacity: 0; filter: blur(6px); transform: scale(0.99); } to { opacity: 1; filter: blur(0); transform: none; } }
+.qfs #flow.swapping { animation: swap 320ms ease; }
+
+/* 05 期刊对页 */
+.qfs .journal { max-width: 1120px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.qfs .page { padding: 30px 36px; }
+.qfs .page.left { border-radius: 18px 0 0 18px; border-right: 0; display: flex; flex-direction: column; background: linear-gradient(90deg, var(--paper), rgba(255, 253, 249, 0.5)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), inset -22px 0 26px -22px rgba(var(--shade), 0.34), 0 14px 36px -16px rgba(var(--shade), 0.18); }
+.qfs .page.right { border-radius: 0 18px 18px 0; display: grid; gap: 16px; align-content: center; background: linear-gradient(270deg, var(--paper), rgba(255, 253, 249, 0.5)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), inset 22px 0 26px -22px rgba(var(--shade), 0.34), 0 14px 36px -16px rgba(var(--shade), 0.18); }
+.qfs .page h1 { margin-bottom: 14px; }
+.qfs .page .sub { font-size: 15px; }
+.qfs .seal { width: 86px; height: 86px; border-radius: 50%; border: 1.5px solid var(--accent); display: grid; place-content: center; gap: 3px; text-align: center; color: var(--accent); position: relative; margin-bottom: 22px; transition: border-color 1100ms var(--ease), color 1100ms var(--ease); }
+.qfs .seal::before { content: ''; position: absolute; inset: 5px; border-radius: 50%; border: 1px dashed color-mix(in srgb, var(--accent) 50%, transparent); }
+.qfs .seal b { font: 600 26px/1 var(--font-display); letter-spacing: 0.04em; }
+.qfs .seal span { font: 500 8.5px var(--font-mono); letter-spacing: 0.16em; }
+.qfs .pagefoot { margin-top: auto; padding-top: 20px; border-top: 1px solid var(--line-strong); display: grid; gap: 8px; }
+.qfs .pagefoot .tiny { margin: 0; max-width: 420px; }
+.qfs .spread-card { padding: 20px 24px; }
+.qfs .spread-card .no { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.14em; color: var(--accent); }
+.qfs .spread-card h3 { font: 600 24px/1.2 var(--font-display); margin: 4px 0 6px; }
+.qfs .spread-card p { margin: 0 0 10px; font-size: 14px; color: var(--ink-muted); }
+.qfs .spread-card ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; }
+.qfs .spread-card li::before { content: '—'; color: var(--accent); margin-right: 8px; }
+
+/* 06 暗夜收束 */
+.qfs .routecard { margin-top: 22px; padding: 14px 18px; border-radius: 16px; border: 1px solid var(--line); background: rgba(250, 245, 236, 0.04); display: grid; gap: 4px; max-width: 420px; }
+.qfs .routecard .rl { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--p-dark-muted); }
+.qfs .routecard .rt { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+.qfs .routecard .rt i { width: 10px; height: 10px; border-radius: 50%; background: var(--rc); }
+.qfs .routecard .rd { font-size: 13.5px; color: var(--p-dark-muted); }
+.qfs .exits { display: grid; gap: 12px; justify-items: stretch; }
+.qfs .exits .btn { justify-content: flex-start; padding: 15px 24px; text-align: left; }
+.qfs .sc6 .btn { color: #181615; }
+.qfs .btn-warm { background: transparent; color: var(--p-dark-ink) !important; border: 1px solid rgba(250, 245, 236, 0.5); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+.qfs .btn-glass { background: rgba(250, 245, 236, 0.08); color: var(--p-dark-muted) !important; border: 1px solid var(--line); box-shadow: none; }
+.qfs .exits .tiny { color: var(--p-dark-muted); }
+
+/* ===== 9. Hub（§6） ===== */
+.qfs #hub { position: relative; z-index: 10; }
+/* v3.2 §8.2-3 顶栏统一深色磨砂（营地常亮 / 紫外勘探两态一致，切换不闪白）；高于暗幕（36 > 35）始终清晰可点；v3.3 §9.2-C 黑曜石 × 香槟金 */
+.qfs .hnav { position: fixed; top: 0; left: 0; right: 0; height: 60px; z-index: 36; background: rgba(18, 17, 16, 0.86); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-bottom: 1px solid rgba(207, 166, 91, 0.16); color: var(--hub-ink); }
+.qfs .hnav .in { max-width: 1180px; margin: 0 auto; height: 100%; display: flex; align-items: center; gap: 18px; padding: 0 24px; }
+.qfs .hnav .logo i { background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold-mid) 58%, #A97F3C 100%); color: #17130E; }
+.qfs #caveToggle { color: var(--gold-hi); border-color: rgba(207, 166, 91, 0.38); } /* 模式切换胶囊：双光谱模式的常驻入口 */
+.qfs .hlinks { display: flex; gap: 2px; margin-left: 8px; }
+.qfs .hlinks a { text-decoration: none; font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 999px; color: rgba(245, 239, 230, 0.72); white-space: nowrap; transition: background-color 200ms, color 200ms; }
+.qfs .hlinks a.on, .qfs .hlinks a:hover { background: rgba(207, 166, 91, 0.12); color: var(--gold-hi); }
+.qfs .hright { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.qfs .hright .pill { background: rgba(207, 166, 91, 0.07); color: var(--hub-ink); border-color: rgba(207, 166, 91, 0.26); }
+.qfs #loginDrawer { display: none !important; align-self: flex-start; }
+.qfs .avatar { width: 32px; height: 32px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #E2B36B, #B87333); color: #FFFDF9; display: grid; place-items: center; font-weight: 800; font-size: 14px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+.qfs .burger { display: none; width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--hub-line-strong); background: rgba(245, 239, 230, 0.07); flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
+.qfs .burger i { display: block; width: 16px; height: 2px; border-radius: 2px; background: var(--hub-ink); transition: transform 300ms var(--ease), opacity 200ms; }
+.qfs .burger[aria-expanded="true"] i:first-child { transform: translateY(3.5px) rotate(45deg); }
+.qfs .burger[aria-expanded="true"] i:last-child { transform: translateY(-3.5px) rotate(-45deg); }
+.qfs .hmain { max-width: 1180px; margin: 0 auto; padding: 92px 24px 40px; display: grid; gap: 22px; }
+.qfs .hrow { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.qfs #how { margin-left: auto; } /* v3.2：按钮与印记锚点同靠右，把中位让给顶部「暗室印记」计数条，不再互相遮挡 */
+.qfs .greet { font-size: clamp(30px, 3.4vw, 44px); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.qfs .route { font: 500 12px var(--font-mono); padding: 5px 11px; border-radius: 999px; background: rgba(207, 166, 91, 0.11); border: 1px solid rgba(207, 166, 91, 0.32); color: var(--gold-hi); letter-spacing: 0.06em; } /* v3.3：路线标签改香槟金，取消亮蓝 */
+.qfs .focus { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; }
+.qfs .cont { padding: 22px 24px 22px 28px; --accent: var(--gold-mid); --shade: 0, 0, 0; } /* v3.3：游客态 / 已登录态统一香槟金体系 */
+.qfs .cont::before { content: ''; position: absolute; left: 1px; top: 18px; bottom: 18px; width: 2px; border-radius: 2px; background: linear-gradient(180deg, transparent 0%, var(--gold-hi) 28%, var(--gold-mid) 70%, transparent 100%); opacity: 0.42; transition: opacity 300ms var(--ease), transform 300ms var(--ease); } /* v3.3：2px 两端渐隐香槟金丝线 */
+.qfs .cont h2 { font-size: 20px; }
+.qfs .cont .lesson { font-family: var(--font-mono); font-size: 13px; color: var(--ink-muted); margin: 6px 0 0; }
+.qfs .cont p { margin: 6px 0 0; color: var(--ink-muted); font-size: 14px; }
+.qfs .cont .btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.qfs .pbar { height: 6px; border-radius: 6px; background: rgba(245, 239, 230, 0.1); margin-top: 12px; overflow: hidden; }
+.qfs .pbar i { display: block; height: 100%; width: 37.5%; border-radius: 6px; background: linear-gradient(90deg, var(--gold-lo), var(--gold-mid) 55%, var(--gold-hi)); } /* v3.3：水平拉丝香槟金进度条 */
+.qfs .mapcard { padding: 22px 24px; }
+.qfs .cardhead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.qfs .cardhead .goal { font-size: 12px; color: var(--ink-muted); }
+/* v3.1 矿石收藏室 Ore Vault：6 格博物馆标本展柜（桌面 6 列 / 移动 3×2） */
+.qfs .vault-head h2 { display: inline-flex; align-items: center; gap: 8px; }
+.qfs .vico { display: inline-grid; place-items: center; width: 18px; height: 18px; color: var(--ink); }
+.qfs .vico svg { width: 18px; height: 18px; }
+.qfs .vault-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
+.qfs .vault-cell { position: relative; display: grid; justify-items: center; align-content: start; gap: 3px; min-width: 0; padding: 12px 4px 10px; border: 1px solid rgba(207, 166, 91, 0.16); border-radius: 14px; background: var(--hub-card-vault); box-shadow: inset 0 1px 0 rgba(242, 226, 186, 0.04); text-align: center; transition: border-color 220ms ease, background-color 220ms ease, transform 220ms var(--ease), box-shadow 220ms ease; } /* v3.3 §9.2-C：黑丝绒标本盒 + 细香槟金边 */
+.qfs .vault-cell:hover, .qfs .vault-cell[aria-pressed="true"] { border-color: rgba(207, 166, 91, 0.58); background: color-mix(in srgb, var(--gold-mid) 6%, var(--hub-card-vault)); }
+.qfs .vault-cell:hover { transform: translateY(-2px); }
+.qfs .vault-cell[aria-pressed="true"] { box-shadow: inset 0 0 0 1px rgba(207, 166, 91, 0.3); }
+.qfs .vgem { display: grid; place-items: center; height: 54px; }
+.qfs .vgem svg { width: 48px; height: 48px; overflow: visible; transition: filter 600ms ease; }
+.qfs .vdepth { font-size: 10.5px; letter-spacing: 0.02em; color: var(--ink-muted); white-space: nowrap; }
+.qfs .vname { font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.qfs .vr { font-size: 9px; letter-spacing: 0.14em; color: var(--c); line-height: 1; }
+.qfs .vr i { font-style: normal; opacity: 0.22; }
+.qfs .vcheck { position: absolute; right: 6px; top: 6px; display: none; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: #2E9E7A; color: #FFFDF9; font-size: 9px; font-weight: 700; line-height: 1; }
+.qfs .vault-cell.done .vcheck { display: grid; }
+.qfs .vprog { position: absolute; right: 6px; top: 6px; padding: 1px 6px; border-radius: 999px; font: 700 10px var(--font-mono); background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c); }
+.qfs .vault-cell.now { border-color: rgba(207, 166, 91, 0.46); }
+.qfs .vault-cell.now .vgem svg { animation: vault-pulse 2.4s ease-in-out infinite; }
+@keyframes vault-pulse { 0%, 100% { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--c) 30%, transparent)); } 50% { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--c) 55%, transparent)); } }
+.qfs .vault-sum { min-height: 22px; margin: 12px 0 0; font-size: 13px; line-height: 1.55; color: var(--ink-muted); }
+.qfs .vault-sum b { color: var(--ink); font-weight: 700; }
+.qfs .vstars { color: var(--c); letter-spacing: 0.08em; }
+/* 多面体晶面：填充色由 --c 与逐面 --fm/--mx 调配；细高光线为 .hl */
+.qfs .vgem .f, .qfs .spark .f { fill: color-mix(in srgb, var(--c) var(--fm), var(--mx)); }
+.qfs .vgem .hl, .qfs .spark .hl { fill: none; stroke: color-mix(in srgb, var(--c) 40%, #fff); stroke-width: 0.5; stroke-linejoin: round; stroke-linecap: round; opacity: 0.7; }
+/* 未开采：半透明虚线晶体线框（v3.2 深底上呈清晰的冷银 / 彩色晶框）；开采中：下半部着色、上半部晶线轮廓 */
+.qfs .vault-cell:not(.done):not(.now) .vgem .f, .qfs .vault-cell.now .vgem .f[data-hi] { fill: color-mix(in srgb, var(--c) 4%, transparent); stroke: color-mix(in srgb, var(--c) 58%, #D5DCDF); stroke-width: 0.55; stroke-dasharray: 2 1.5; }
+.qfs .vault-cell:not(.done):not(.now) .vgem .hl, .qfs .vault-cell.now .vgem .f[data-hi] ~ .hl { stroke: color-mix(in srgb, var(--c) 46%, #D5DCDF); }
+/* 已开采：中心晶面彻底点亮；v3.2 常亮态自带柔和内辉光，紫外勘探下泛出冷青荧光 */
+.qfs .cave-node.found .spark .f-core, .qfs .vault-cell.done .vgem .f-core { fill: color-mix(in srgb, var(--c) 55%, #FFF4D6); }
+.qfs .vault-cell.done .vgem svg { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--c) 40%, transparent)) drop-shadow(0 0 10px color-mix(in srgb, var(--c) 22%, transparent)); }
+.qfs[data-lantern="on"] .vault-cell.done .vgem svg { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c) 68%, transparent)) drop-shadow(0 0 14px color-mix(in srgb, var(--c) 38%, transparent)) drop-shadow(0 0 5px rgba(126, 224, 195, 0.6)); }
+.qfs[data-lantern="on"] .vault-cell.now .vgem svg { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 42%, transparent)); }
+.qfs #expandMap { margin-top: 16px; }
+.qfs .maprows { margin-top: 10px; border-top: 1px solid var(--line-strong); }
+.qfs .lrow { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.qfs .lrow:last-child { border-bottom: 0; }
+.qfs .lrow b.id { font-family: var(--font-mono); color: var(--ink-muted); }
+.qfs .lrow .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-left: 8px; vertical-align: middle; }
+.qfs .lrow .tag { display: inline-block; padding: 1px 9px; border-radius: 999px; background: rgba(245, 239, 230, 0.08); font-size: 11px; font-weight: 600; white-space: nowrap; }
+.qfs .lrow .tag.par { background: rgba(61, 148, 122, 0.18); color: #3D947A; }
+.qfs .lrow .tag.ore { background: color-mix(in srgb, var(--c) 13%, transparent); color: var(--c); }
+.qfs .lrow p { margin: 2px 0 0; color: var(--ink-muted); font-size: 13px; }
+.qfs .shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.qfs .shelf-card { padding: 22px 22px 22px 28px; text-align: left; display: grid; gap: 6px; align-content: start; min-height: 132px; border-color: transparent; } /* v3.3：1px 金属外框改由子元素 .gold-rim 渲染 */
+/* v3.3 §9.2-B-3：2px 两端渐隐香槟金丝线，彻底取代 4px 实心彩色竖条 */
+.qfs .shelf-card::before { content: ''; position: absolute; left: 1px; top: 18px; bottom: 18px; width: 2px; border-radius: 2px; background: linear-gradient(180deg, transparent 0%, var(--gold-hi) 28%, var(--gold-mid) 70%, transparent 100%); opacity: 0.42; transition: opacity 300ms var(--ease), transform 300ms var(--ease); }
+.qfs .shelf-card .no { position: absolute; right: 18px; top: 16px; font-size: 12px; font-weight: 500; color: var(--gold-mid); letter-spacing: 0.08em; transition: color 300ms ease; }
+.qfs .shelf-card:hover .no, .qfs .shelf-card.is-selected .no { color: var(--gold-hi); }
+.qfs .shelf-card h3 { margin: 4px 0 0; font-size: 18px; padding-right: 60px; }
+.qfs .shelf-card p { margin: 0; color: var(--ink-muted); font-size: 14px; }
+.qfs .shelf-card .badge { position: absolute; right: 16px; bottom: 16px; padding: 2px 9px; border-radius: 999px; font-family: var(--font-mono); font-size: 11px; font-weight: 700; background: rgba(207, 166, 91, 0.10); border: 1px solid rgba(207, 166, 91, 0.34); color: var(--gold-hi); white-space: nowrap; } /* v3.3：黑金蚀刻胶囊 */
+.qfs .shelf-card.lift:hover { box-shadow: inset 0 1px 0 rgba(242, 226, 186, 0.14), 0 24px 50px -18px rgba(0, 0, 0, 0.85); } /* v3.3：悬停只加深投影，不再泛彩色边 */
+.qfs .shelf-card .sel-mark { position: absolute; right: 46px; top: 14px; font-size: 10px; line-height: 1.4; color: var(--gold-hi); opacity: 0; transition: opacity 300ms ease; }
+.qfs .shelf-card.is-selected .sel-mark { opacity: 1; animation: sel-breath 2.4s ease-in-out infinite; } /* 选中态：序号旁微弱呼吸的香槟金小菱点 */
+@keyframes sel-breath { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+.qfs .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.qfs .duo-card { padding: 22px 24px; display: grid; gap: 8px; align-content: start; --accent: var(--gold-mid); --shade: 0, 0, 0; }
+.qfs .duo-card p { margin: 0; color: var(--ink-muted); font-size: 14px; }
+.qfs .duo-card .btn { justify-self: start; margin-top: 6px; }
+.qfs .soon { display: inline-block; padding: 2px 10px; border-radius: 999px; background: rgba(245, 239, 230, 0.08); font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+.qfs .hfooter { max-width: 1180px; margin: 0 auto; padding: 24px 24px 72px; border-top: 1px solid var(--line-strong); font-size: 13px; color: var(--ink-muted); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; position: relative; z-index: 10; }
+.qfs .flinks { display: flex; gap: 18px; flex-wrap: wrap; }
+.qfs .flinks a { text-decoration: none; color: var(--hub-ink); font-weight: 600; }
+.qfs .flinks a:hover { color: var(--hub-accent); }
+.qfs .fright { max-width: 560px; }
+
+.qfs #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 50; background: rgba(32, 29, 26, 0.92); color: #FAF5EC; padding: 10px 16px; border-radius: 999px; font-size: 13px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); animation: fade-in 200ms ease; pointer-events: none; max-width: calc(100vw - 40px); text-align: center; }
+
+/* ===== 11. 移动端竖向滚动（<768px） ===== */
+@media (max-width: 767px) {
+  .qfs #stage { position: static; overflow: visible; }
+  .qfs .scene { position: relative; inset: auto; display: block; opacity: 1; visibility: visible; pointer-events: auto; padding: 84px 20px 56px; min-height: 100svh; overflow: visible; }
+  .qfs .scene.is-leaving { animation: none; }
+  .qfs #stage.is-leaving { animation: none; opacity: 0; transition: opacity 180ms linear; }
+  .qfs #dots { display: none; }
+  .qfs #chapter { display: none; }
+  .qfs .split-e, .qfs .split-g, .qfs .bench-top, .qfs .bench-bottom, .qfs .journal, .qfs .focus, .qfs .shelf, .qfs .duo { grid-template-columns: 1fr; }
+  .qfs .bench, .qfs .bench-top, .qfs .bench-bottom { grid-template-columns: minmax(0, 1fr); } /* 防止长内容把单列撑出视口 */
+  .qfs .chartcard { height: 230px; }
+  .qfs .sc0.revealed .chartcard { height: 170px; }
+  .qfs .reveal { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 16px; }
+  .qfs .reveal .btn { grid-column: 1; grid-row: auto; margin-top: 8px; }
+  .qfs .bignum { left: 16px; top: 12px; }
+  .qfs .range { right: 16px; top: 14px; font-size: 11px; }
+  .qfs .page.left { border-radius: 18px 18px 0 0; }
+  .qfs .page.right { border-radius: 0 0 18px 18px; }
+  .qfs .page { padding: 24px 20px; }
+  .qfs .o1 { width: 90vw; height: 90vw; } .qfs .o2 { width: 80vw; height: 80vw; } .qfs .o3 { width: 70vw; height: 70vw; }
+  .qfs .wash-orb { filter: blur(60px); }
+  .qfs .stats { grid-template-columns: 1fr 1fr 1fr; }
+  .qfs .stat b { font-size: 14px; }
+  .qfs .hnav .in { padding: 0 14px; gap: 10px; }
+  .qfs .hlinks { position: fixed; top: 60px; left: 0; right: 0; display: none; flex-direction: column; padding: 12px 14px 16px; background: rgba(22, 19, 18, 0.97); backdrop-filter: blur(18px); border-bottom: 1px solid var(--hub-line); margin: 0; }
+  .qfs .hlinks.open { display: flex; }
+  .qfs .hlinks.open #loginDrawer:not([hidden]) { display: inline-flex !important; }
+  .qfs .hlinks a { padding: 12px 14px; font-size: 15px; }
+  .qfs .burger { display: inline-flex; }
+  .qfs .hmain { padding: 84px 16px 32px; gap: 16px; }
+  .qfs .vault-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .qfs .vgem svg { width: 44px; height: 44px; }
+  .qfs .shelf-card { min-height: 0; }
+  .qfs .hfooter { padding: 20px 16px 88px; }
+  .qfs .flow { padding-right: 0; }
+  .qfs .flowlinks { display: none; }
+}
+
+/* ===== 12. 无障碍降级：180ms 纯透明淡变（§0.2-5） ===== */
+@media (prefers-reduced-motion: reduce) {
+  .qfs .wash-orb, .qfs #hookHalo, .qfs .lv.now i { animation: none !important; }
+  .qfs .is-active .st { animation: none !important; }
+  .qfs .is-leaving { animation: none !important; opacity: 0; transition: opacity 180ms linear; }
+  .qfs .scene, .qfs #stage, .qfs #hub { transition: opacity 180ms linear; }
+  .qfs .btn, .qfs .pill, .qfs .paper-card, .qfs .chip, .qfs .opt, .qfs .bar i, .qfs .node .c, .qfs .node .tx, .qfs #metro .ln, .qfs #metro .lad, .qfs #metro .st, .qfs .qcard .more, .qfs .flowlinks .lk, .qfs #chrome, .qfs #progress, .qfs #dots button, .qfs #grain { transition-duration: 1ms !important; transition-delay: 0ms !important; }
+  .qfs .reveal, .qfs .matrix, .qfs #flow.swapping { animation: none !important; }
+}
+/* ===== 13. v3.0 可玩性升级：暗洞提灯 / 关灯探洞 / 盘感挑战 / 桌面小物 / 3D 微倾 / 合成音效 ===== */
+/* 13.1 音效开关（默认静音） */
+.qfs .pill.snd { min-width: 40px; padding: 7px 10px; text-align: center; font-size: 14px; line-height: 1.2; }
+
+/* 13.2 Scene 01 · 市场暗洞：Canvas 暗幕 + 提灯光柱 + 漂浮微尘 */
+.qfs .sc1::before { content: ''; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 78% 68% at 50% 50%, transparent 42%, rgba(5, 4, 3, 0.5) 100%); transition: opacity 900ms var(--ease); }
+.qfs .sc1.lit::before { opacity: 0; }
+.qfs .cavewrap { position: relative; width: min(1180px, 92vw); height: clamp(420px, 64vh, 580px); z-index: 1; }
+.qfs .cavewrap > .narr { position: absolute; left: clamp(66px, 6.4%, 80px); top: clamp(18px, 5%, 36px); z-index: 4; width: min(336px, 33%); pointer-events: none; }
+.qfs .cavewrap > .narr h1 { font-size: clamp(25px, 2.7vw, 38px); transition: color 700ms var(--ease); }
+.qfs .cavewrap > .narr .kick { margin-bottom: 10px; }
+.qfs .cavewrap > .narr .sub { font-size: 14.5px; line-height: 1.62; margin-top: 10px; transition: color 700ms var(--ease); }
+.qfs .cave-stage { position: absolute; inset: 0; }
+.qfs .cave-wall { position: absolute; inset: 0; z-index: 1; }
+/* 四周柔和渐隐：内容层与暗幕层共用同一张边缘遮罩，融入岩洞底色 */
+.qfs .cave-wall, .qfs #caveCanvas {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(#000, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(#000, #000 12%, #000 88%, transparent);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+.qfs #caveCanvas { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
+.qfs .cave-topo { position: absolute; inset: 0; width: 100%; height: 100%; }
+.qfs .cave-topo path { fill: none; stroke: rgba(250, 245, 236, 0.085); stroke-width: 1; transition: stroke 700ms var(--ease); }
+.qfs .sc1.lit .cave-topo path { stroke: rgba(168, 66, 38, 0.09); }
+/* v3.1 §3 矿洞元素：岩层剪影 / 行情石英矿脉 / 地下深度标尺 */
+.qfs .cave-strata { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.qfs .cave-strata .far { fill: #1F1B18; opacity: 0.35; }
+.qfs .cave-strata .near { fill: #0E0C0B; opacity: 0.55; }
+.qfs .sc1.lit .cave-strata .far { fill: #C04A2B; opacity: 0.05; }
+.qfs .sc1.lit .cave-strata .near { fill: #A9622B; opacity: 0.07; }
+.qfs #caveTopo path.vein { stroke: #F3DCAE; stroke-width: 1.2; opacity: calc(0.08 + var(--glow, 0) * 0.55); transition: none; }
+.qfs .sc1.lit #caveTopo path.vein { stroke: #A9622B; opacity: 0.3; }
+.qfs .cave-depth { position: absolute; left: 0; top: 0; bottom: 0; width: 36px; z-index: 3; pointer-events: none; font: 500 9.5px var(--font-mono); color: rgba(246, 236, 220, 0.35); transition: color 700ms var(--ease); }
+.qfs .cave-depth::before { content: ''; position: absolute; left: 6px; top: 4%; bottom: 0; width: 1px; background: currentColor; opacity: 0.7; }
+.qfs .cave-depth i { position: absolute; left: 4px; top: var(--y); width: 5px; height: 1px; background: currentColor; }
+.qfs .cave-depth .d-lab { position: absolute; left: 12px; top: var(--y); translate: 0 -50%; white-space: nowrap; transition: color 180ms ease, text-shadow 180ms ease; }
+.qfs .cave-depth .d-lab.hot { color: #F5C97B; text-shadow: 0 0 8px rgba(245, 201, 123, 0.6); }
+.qfs .cave-depth .d-read { position: absolute; left: 0; right: 0; top: var(--dy, 4%); translate: 0 -50%; text-align: center; font-size: 10.5px; font-weight: 700; color: #F5C97B; text-shadow: 0 0 10px rgba(245, 201, 123, 0.55); transition: top 120ms linear; }
+.qfs .cave-depth .d-read::before { content: ''; position: absolute; left: 0; top: 50%; width: 3px; height: 1px; background: currentColor; }
+.qfs .sc1.lit .cave-depth { color: rgba(32, 29, 26, 0.4); }
+.qfs .sc1.lit .cave-depth .d-lab.hot, .qfs .sc1.lit .cave-depth .d-read { color: var(--accent); text-shadow: none; }
+.qfs .cave-graffiti { position: absolute; opacity: var(--near, 0); font-family: var(--font-display); font-style: italic; color: rgba(246, 236, 220, 0.86); text-shadow: 0 0 12px rgba(245, 201, 123, 0.22); transition: opacity 240ms ease, color 700ms var(--ease); }
+.qfs .sc1.lit .cave-graffiti { opacity: 1; color: rgba(168, 66, 38, 0.8); text-shadow: none; }
+.qfs .cave-graffiti.a { left: 6.5%; bottom: 9%; }
+.qfs .cave-graffiti.b { right: 14%; top: clamp(44px, 10%, 60px); }
+.qfs .cave-graffiti.b .g-doodle { width: 112px; }
+.qfs .cave-graffiti.b .g-note { max-width: 212px; }
+.qfs .cave-graffiti .g-main { font: 500 18px/1.3 var(--font-mono); font-style: normal; letter-spacing: 0.02em; white-space: nowrap; }
+.qfs .cave-graffiti .g-note { display: block; margin-top: 4px; max-width: 250px; font: 400 12px/1.5 var(--font-sans); font-style: normal; color: rgba(246, 236, 220, 0.62); transition: color 700ms var(--ease); }
+.qfs .sc1.lit .cave-graffiti .g-note { color: rgba(168, 66, 38, 0.7); }
+.qfs .cave-graffiti .g-doodle { display: block; width: 132px; height: auto; margin-bottom: 4px; }
+.qfs #caveNodes { position: absolute; inset: 0; z-index: 3; }
+.qfs .cave-node { position: absolute; left: var(--x); top: var(--y); width: 0; height: 0; padding: 0; border: 0; background: none; overflow: visible; --near: 0; }
+/* v3.1：热点由小圆点升级为 32px 多面体几何矿石标本（明暗切面 + 晶面高光线） */
+.qfs .cave-node .spark { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; display: grid; place-items: center; transform: scale(calc(1 + var(--near) * 0.18)); transition: transform 220ms var(--ease); }
+.qfs .cave-node .spark svg { display: block; width: 32px; height: 32px; overflow: visible; filter: drop-shadow(0 0 calc(var(--near) * 9px) color-mix(in srgb, var(--c) 75%, transparent)); }
+.qfs .cave-node .spark::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--c) 80%, transparent); opacity: calc(0.25 + var(--near) * 0.6); animation: spark-pulse 2.8s ease-out infinite; }
+.qfs .cave-node:not(.found) .spark { opacity: calc(0.42 + var(--near) * 0.58); animation: spark-breath 2.6s ease-in-out infinite; }.qfs .cave-node.found .spark { opacity: 1; }
+.qfs .cave-node.found .spark svg { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c) 70%, transparent)) drop-shadow(0 0 14px color-mix(in srgb, var(--c) 45%, transparent)); }
+.qfs .cave-node:focus-visible { outline: none; }
+.qfs .cave-node:focus-visible .spark svg { filter: drop-shadow(0 0 0 1.5px #FFFDF9) drop-shadow(0 0 0 3.5px var(--c)) drop-shadow(0 0 12px color-mix(in srgb, var(--c) 70%, transparent)); }
+.qfs .cave-node:focus-visible .spark::after { opacity: 0.9; border-color: #FFFDF9; animation: none; }
+@keyframes spark-breath { 0%, 100% { filter: brightness(0.75); } 50% { filter: brightness(1.35); } }
+@keyframes spark-pulse { 0% { transform: scale(0.5); opacity: 0.6; } 100% { transform: scale(2.1); opacity: 0; } }
+.qfs .cave-card {
+  position: absolute; width: 238px; padding: 13px 16px 13px; border-radius: 14px; text-align: left; display: grid; gap: 7px; align-content: start;
+  background: var(--paper); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 16px 34px -14px rgba(0, 0, 0, 0.7);
+  color: var(--ink); pointer-events: none; opacity: calc(var(--near, 0));
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(calc((1 - var(--near, 0)) * 8px)) scale(calc(0.96 + var(--near, 0) * 0.04));
+  transition: transform 150ms ease-out, opacity 220ms ease, background-color 700ms var(--ease), color 700ms var(--ease), border-color 700ms var(--ease);
+}
+.qfs .cave-card::before { content: ''; position: absolute; inset: -16px; z-index: -1; border-radius: 28px; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 48%, transparent), transparent); filter: blur(8px); opacity: var(--near, 0); pointer-events: none; }
+.qfs .cave-node[data-side="r"] .cave-card { left: 26px; }
+.qfs .cave-node[data-side="l"] .cave-card { right: 26px; }
+.qfs .cave-node[data-v="down"] .cave-card { top: -12px; }
+.qfs .cave-node[data-v="up"] .cave-card { bottom: -12px; }
+.qfs .cave-node.found .cave-card, .qfs .cave-node:focus .cave-card, .qfs .sc1.lit .cave-card { opacity: 1; pointer-events: auto; }
+.qfs .cave-card .qtop { display: flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: 0.06em; color: var(--ink-muted); white-space: nowrap; }
+.qfs .cave-card .qtop .no { color: var(--c); font-weight: 700; }
+.qfs .cave-card .qtop .tag i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--c); margin-right: 5px; }
+.qfs .cave-card .q { font: 600 15.5px/1.38 var(--font-sans); letter-spacing: -0.005em; color: var(--ink); }
+.qfs .cave-card .more { display: grid; grid-template-rows: 0fr; opacity: 0; font-size: 12.5px; line-height: 1.55; color: var(--ink-muted); transition: grid-template-rows 420ms var(--ease), opacity 320ms ease, color 700ms var(--ease); }
+.qfs .cave-card .more > span { overflow: hidden; }
+.qfs .cave-card .more b { display: block; color: var(--c); font-weight: 600; }
+.qfs .cave-node.found .cave-card .more, .qfs .sc1.lit .cave-card .more { grid-template-rows: 1fr; opacity: 1; }
+.qfs .cave-bar { position: absolute; top: 14px; right: 16px; z-index: 5; display: flex; align-items: center; gap: 8px; }
+.qfs .cave-count { font-family: var(--font-mono); font-size: 13px; font-weight: 600; background: rgba(24, 22, 21, 0.62); color: #F5C97B; border-color: rgba(245, 201, 123, 0.3); }
+.qfs #caveReset { cursor: pointer; font-family: var(--font-sans); font-size: 12px; padding: 5px 11px; }
+.qfs .sc1.lit .cave-count { background: rgba(255, 253, 249, 0.6); color: var(--ink); border-color: var(--line-strong); }
+.qfs .cave-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 5; margin: 0; font-size: 12px; letter-spacing: 0.05em; color: rgba(246, 236, 220, 0.6); white-space: nowrap; transition: color 700ms var(--ease); }
+.qfs .sc1.lit .cave-hint { color: var(--ink-muted); }
+
+/* 13.3 Hub · 关灯探洞：全屏提灯 + UV 隐形彩蛋 + 洞见者徽章 */
+.qfs #hubLanternCanvas { position: fixed; inset: 0; z-index: 35; width: 100%; height: 100%; pointer-events: none; display: none; }
+.qfs[data-lantern="on"] #hubLanternCanvas { display: block; }
+/* v3.2 §8.4：#hubStrata 的 z-index: 34 盖层已移除，统一收归 §14 的 #hubCaveLayer（z-index: 2） */
+.qfs #lanternHud { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: 36; display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 999px; background: rgba(24, 22, 21, 0.88); border: 1px solid rgba(245, 201, 123, 0.3); font: 600 12px var(--font-mono); letter-spacing: 0.06em; color: #F5C97B; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); animation: fade-in 320ms var(--ease); }
+.qfs #lanternHud .pill { background: rgba(245, 201, 123, 0.14); color: #F5C97B; border-color: rgba(245, 201, 123, 0.4); font-family: var(--font-sans); letter-spacing: 0; }
+.qfs .uv-slot { position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; flex: none; }
+.qfs .uv-slot.cont { position: absolute; right: 14px; top: 14px; }
+.qfs .uv-slot.corner { position: absolute; right: 64px; top: 10px; }
+.qfs .uv-slot.map { position: absolute; right: 12px; bottom: 12px; }
+.qfs .uv-slot.tape { position: absolute; right: 12px; bottom: 12px; }
+.qfs .tape-card .tiny { padding-right: 40px; }
+.qfs .uv-secret { position: absolute; inset: 0; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1px solid rgba(245, 201, 123, 0.6); background: rgba(24, 22, 21, 0.92); color: #F5C97B; display: grid; place-items: center; font-size: 15px; line-height: 1; opacity: 0; pointer-events: none; cursor: pointer; transition: opacity 260ms ease, box-shadow 260ms ease, border-color 260ms ease; }
+.qfs .uv-secret:focus-visible { outline: none; }
+.qfs[data-lantern="on"] .uv-secret { opacity: 0.1; pointer-events: auto; }
+.qfs[data-lantern="on"] .uv-secret.near, .qfs[data-lantern="on"] .uv-secret.found, .qfs .uv-secret:focus-visible { opacity: 1; }
+.qfs .uv-secret.near { box-shadow: 0 0 0 4px rgba(245, 201, 123, 0.14), 0 0 24px rgba(245, 201, 123, 0.6); animation: uv-glow 1.6s ease-in-out infinite; }
+/* v3.2 §8.2 荧光激发：紫外光束扫过时，印记泛出冷青荧光 */
+.qfs[data-hub][data-lantern="on"] .uv-secret.near { border-color: #7EE0C3; color: #7EE0C3; animation-name: uv-glow-uv; }
+.qfs .uv-secret.found { border-color: #7EE0C3; color: #7EE0C3; box-shadow: 0 0 0 3px rgba(126, 224, 195, 0.18), 0 0 18px rgba(126, 224, 195, 0.4); }
+.qfs .uv-secret:focus-visible { box-shadow: 0 0 0 2px #FFFDF9, 0 0 0 5px #F5C97B; }
+@keyframes uv-glow { 0%, 100% { box-shadow: 0 0 0 4px rgba(245, 201, 123, 0.12), 0 0 20px rgba(245, 201, 123, 0.5); } 50% { box-shadow: 0 0 0 6px rgba(245, 201, 123, 0.18), 0 0 30px rgba(245, 201, 123, 0.75); } }
+@keyframes uv-glow-uv { 0%, 100% { box-shadow: 0 0 0 4px rgba(126, 224, 195, 0.16), 0 0 22px rgba(126, 224, 195, 0.55), 0 0 8px rgba(245, 201, 123, 0.4); } 50% { box-shadow: 0 0 0 6px rgba(126, 224, 195, 0.26), 0 0 34px rgba(126, 224, 195, 0.85), 0 0 10px rgba(245, 201, 123, 0.6); } }
+/* v3.1 顶层彩蛋浮窗：脱离一切卡片堆叠上下文，z-index 39 高于暗幕 35 / 顶栏 36 / 卡片 10 */
+.qfs #uvPopover { position: fixed; left: 0; top: 0; z-index: 39; width: max-content; max-width: min(276px, calc(100vw - 16px)); padding: 10px 13px; border-radius: 12px; background: rgba(19, 17, 16, 0.96); border: 1px solid rgba(245, 201, 123, 0.42); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5); color: rgba(250, 245, 236, 0.9); font: 400 12.5px/1.5 var(--font-sans); letter-spacing: 0; text-align: left; pointer-events: none; opacity: 0; transition: opacity 180ms ease; }
+.qfs #uvPopover.on { opacity: 1; }
+.qfs #uvPopover b { display: block; margin-bottom: 2px; color: #7EE0C3; font-size: 13px; font-weight: 600; }
+.qfs #uvPopover::after { content: ''; position: absolute; left: var(--ax, 50%); bottom: -5px; width: 8px; height: 8px; margin-left: -4px; background: inherit; border-right: 1px solid rgba(245, 201, 123, 0.42); border-bottom: 1px solid rgba(245, 201, 123, 0.42); transform: rotate(45deg); }
+.qfs #uvPopover.below::after { bottom: auto; top: -5px; transform: rotate(-135deg); }
+.qfs .explorer-badge { display: inline-grid; place-items: center; padding: 4px 11px; border-radius: 999px; border: 1px solid rgba(156, 109, 20, 0.5); background: linear-gradient(135deg, #F5C97B, #E2B36B 52%, #F7E7C0); color: #5A3E08; font: 700 12px var(--font-mono); letter-spacing: 0.04em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 6px 14px -6px rgba(156, 109, 20, 0.7); white-space: nowrap; }
+
+/* 13.4 Hub · 10 秒盘感挑战（v3.3 §9.2-C：外壳黑金化，仅做多 / 做空方向与揭晓线保留低饱和青玉 #3D947A / 古朱砂 #B65840） */
+.qfs .tape-card { --accent: #3D947A; --shade: 0, 0, 0; }
+.qfs #tapeSvg { display: block; width: 100%; height: 112px; margin-top: 4px; border-radius: 12px; border: 1px solid var(--hub-line); background: rgba(14, 12, 11, 0.55); }
+.qfs #tapeSvg text { font-family: var(--font-mono); font-size: 9px; fill: var(--ink-muted); }
+.qfs #tapeSvg .tq { font-size: 13px; font-weight: 700; fill: rgba(245, 239, 230, 0.24); text-anchor: middle; }
+.qfs #tapeSvg .tdiv { stroke: var(--line-strong); stroke-dasharray: 2 5; }
+.qfs #tapeKnown { fill: none; stroke: #F5EFE6; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.qfs #tapeFuture { fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: stroke-dashoffset 520ms ease-out 160ms, stroke 200ms ease; }
+.qfs #tapeEnd { fill: #FFFDF9; stroke-width: 2.4; opacity: 0; transition: opacity 200ms ease 640ms, stroke 200ms ease; }
+.qfs #tapeAnchor { fill: #F5EFE6; }
+.qfs #tapeFog { transform-box: fill-box; transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1); }
+.qfs .tape-card.revealed #tapeFog { transform: translateX(108%); }
+.qfs .tape-card.revealed #tapeEnd { opacity: 1; }
+.qfs #tapeTimer { height: 3px; margin-top: 10px; border-radius: 3px; background: rgba(245, 239, 230, 0.1); overflow: hidden; transition: opacity 260ms ease; }
+.qfs #tapeTimer.idle { opacity: 0.35; }
+.qfs #caveToggle .txt { margin-left: 6px; }
+.qfs #tapeTimer i { display: block; width: 100%; height: 100%; background: linear-gradient(90deg, var(--gold-lo), var(--gold-mid) 55%, var(--gold-hi)); transform-origin: left; transform: scaleX(1); } /* v3.3：倒计时条为黑金材质 */
+.qfs .tape-btns { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.qfs .tape-btns kbd { padding: 1px 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.24); font: 600 11px var(--font-mono); }
+.qfs[data-hub] .tape-btns .short { background: #B65840; color: #150E0B; } /* v3.3：古朱砂做空键 */
+.qfs #tapeNext { margin-left: auto; animation: fade-in 300ms var(--ease); }
+.qfs .tape-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin-top: 8px; font: 600 12px var(--font-mono); color: var(--ink-muted); }
+.qfs #tapeResult { min-height: 22px; margin: 4px 0 0; font: 600 14px var(--font-sans); }
+.qfs .tape-card.win { animation: tape-flash 900ms ease-out; }
+.qfs .tape-card.lose { animation: tape-flash-red 900ms ease-out; }
+@keyframes tape-flash { 0% { box-shadow: 0 0 0 0 rgba(61, 148, 122, 0.55), 0 0 0 14px rgba(61, 148, 122, 0.18); } 100% { box-shadow: 0 0 0 26px rgba(61, 148, 122, 0), 0 0 0 44px rgba(61, 148, 122, 0); } }
+@keyframes tape-flash-red { 0% { box-shadow: 0 0 0 0 rgba(182, 88, 64, 0.5), 0 0 0 14px rgba(182, 88, 64, 0.16); } 100% { box-shadow: 0 0 0 26px rgba(182, 88, 64, 0), 0 0 0 44px rgba(182, 88, 64, 0); } }
+
+/* 13.5 Scene 05 · 蜡封盖章 + 桌面小物（弹簧阻尼） */
+.qfs .seal { padding: 0; background: transparent; font: inherit; cursor: pointer; transition: transform 260ms var(--ease), border-color 1100ms var(--ease), color 1100ms var(--ease), box-shadow 260ms ease; }
+.qfs .seal:hover { transform: rotate(-6deg) scale(1.04); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 10%, transparent); }
+.qfs .seal.stamping { animation: seal-press 560ms cubic-bezier(0.3, 0.8, 0.3, 1); }
+@keyframes seal-press { 0% { transform: scale(1); } 38% { transform: scale(0.92); } 72% { transform: scale(1.04); } 100% { transform: scale(1); } }
+.qfs .stamptray { position: relative; height: 96px; margin-top: 18px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--accent) 34%, transparent); overflow: hidden; }
+.qfs .stamptray .tray-hint { position: absolute; left: 14px; top: 12px; font-size: 11px; letter-spacing: 0.1em; color: var(--ink-faint); text-transform: uppercase; transition: opacity 260ms ease; }
+.qfs .stamptray.used .tray-hint { opacity: 0; }
+.qfs .stamp { position: absolute; width: 76px; height: 76px; border-radius: 50%; border: 2px solid #C04A2B; color: #C04A2B; display: grid; place-content: center; gap: 1px; text-align: center; transform: rotate(var(--rot)); mix-blend-mode: multiply; opacity: 0.86; pointer-events: none; animation: stamp-in 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.qfs .stamp i { position: absolute; inset: 4px; border-radius: 50%; border: 1px dashed rgba(192, 74, 43, 0.8); }
+.qfs .stamp b { font: 700 9px var(--font-mono); letter-spacing: 0.16em; }
+.qfs .stamp span { font: 600 12px var(--font-display); }
+.qfs .stamp small { font: 500 6.5px var(--font-mono); letter-spacing: 0.08em; }
+@keyframes stamp-in { 0% { transform: rotate(var(--rot)) scale(1.5); opacity: 0; } 60% { transform: rotate(var(--rot)) scale(0.94); opacity: 0.94; } 100% { transform: rotate(var(--rot)) scale(1); opacity: 0.86; } }
+.qfs .desk { position: relative; height: 152px; border-radius: 14px; border: 1px solid var(--line); background: linear-gradient(rgba(168, 66, 38, 0.055) 1px, transparent 1px) 0 0 / 100% 24px, rgba(255, 253, 249, 0.55); perspective: 900px; }
+.qfs .desk-label { position: absolute; left: 14px; top: 9px; font-size: 11px; letter-spacing: 0.12em; color: var(--ink-faint); text-transform: uppercase; }
+.qfs .toy { position: absolute; z-index: 1; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; will-change: transform; }
+.qfs .toy.grab { cursor: grabbing; z-index: 3; }
+.qfs .toy .hopper { position: relative; width: 100%; height: 100%; perspective: 700px; transition: transform 220ms var(--ease); }
+.qfs .toy.toss .hopper { animation: toy-hop 900ms cubic-bezier(0.3, 0.6, 0.3, 1); }
+@keyframes toy-hop { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-26px); } }
+.qfs .toy .flip { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 900ms cubic-bezier(0.25, 0.8, 0.3, 1); }
+.qfs .toy .face { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.qfs .toy:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 12px; }
+.qfs .toy.coin { left: 5%; top: 42px; width: 68px; height: 68px; }
+.qfs .toy.coin .face { border-radius: 50%; color: #5A3413; font: 700 10.5px var(--font-mono); letter-spacing: 0.12em; background: radial-gradient(circle at 35% 30%, #F3D2A8, #D4955A 52%, #9A6230); box-shadow: inset 0 0 0 4px rgba(142, 90, 43, 0.55), inset 0 0 0 6px rgba(243, 210, 168, 0.7), 0 8px 16px -6px rgba(120, 70, 30, 0.6); }
+.qfs .toy.coin .face.back { transform: rotateY(180deg); }
+.qfs .toy.note { left: 22%; top: 44px; width: 96px; height: 76px; padding: 16px 8px 6px; background: linear-gradient(#FFF8D9, #FFF2C0); box-shadow: 0 8px 18px -8px rgba(120, 100, 30, 0.6); color: #4A3A12; font: italic 600 20px/1.15 var(--font-display); }
+.qfs .toy.note::before { content: ''; position: absolute; left: 50%; top: -6px; width: 46px; height: 13px; margin-left: -23px; background: rgba(200, 190, 160, 0.62); transform: rotate(-2deg); }
+.qfs .toy.note small { font: 500 10px var(--font-sans); font-style: normal; opacity: 0.7; }
+.qfs .toy.receipt { left: 47%; top: 12px; width: 106px; height: 128px; }
+.qfs .toy.receipt:hover .hopper { transform: translateY(-5px); }
+.qfs .toy.receipt .face.front { padding: 12px 8px; background: #FFFDF9; color: #201D1A; font: 600 9.5px/1.7 var(--font-mono); letter-spacing: 0.04em; box-shadow: 0 8px 18px -8px rgba(60, 50, 40, 0.55); clip-path: polygon(0 0, 100% 0, 100% 100%, 94% 96%, 88% 100%, 82% 96%, 76% 100%, 70% 96%, 64% 100%, 58% 96%, 52% 100%, 46% 96%, 40% 100%, 34% 96%, 28% 100%, 22% 96%, 16% 100%, 10% 96%, 4% 100%, 0 96%); }
+.qfs .toy.receipt .face.front b { font-size: 13px; }
+.qfs .toy.receipt .face.back { padding: 12px 10px; align-content: center; background: #F4EFE6; color: #201D1A; font: 600 11.5px/1.45 var(--font-sans); text-align: left; transform: rotateY(180deg); box-shadow: 0 8px 18px -8px rgba(60, 50, 40, 0.55); }
+.qfs .toy-say { position: absolute; right: 12px; top: 50%; width: 30%; margin: 0; transform: translateY(-50%); font: italic 500 13.5px/1.5 var(--font-display); color: var(--ink-muted); text-align: center; }
+.qfs .shelf-slot { position: relative; display: grid; }
+
+/* 矮视口（如 1280×720）：Scene 05 收紧，印章托盘与桌面小物不必触发页内滚动 */
+@media (max-height: 800px) and (min-width: 768px) {
+  .qfs .sc5 .journal { gap: 10px; }
+  .qfs .sc5 .page { padding: 20px 28px; }
+  .qfs .sc5 .seal { width: 76px; height: 76px; margin-bottom: 12px; }
+  .qfs .sc5 .seal b { font-size: 22px; }
+  .qfs .sc5 .stamptray { height: 72px; margin-top: 10px; }
+  .qfs .sc5 .stamp { width: 62px; height: 62px; }
+  .qfs .sc5 .spread-card { padding: 12px 20px; }
+  .qfs .sc5 .spread-card li { line-height: 1.45; }
+  .qfs .sc5 .desk { height: 132px; }
+  .qfs .sc5 .desk-label { top: 6px; }
+  .qfs .sc5 .toy.receipt { width: 98px; height: 112px; top: 10px; }
+  .qfs .sc5 .toy.coin { top: 32px; } .qfs .sc5 .toy.note { top: 34px; }
+}
+
+/* 13.6 纸卡 3D 微倾（仅限精确指针设备） */
+.qfs .shelf-card.tilt:hover { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-3px); }
+.qfs .shelf-card.tilt::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 320ms ease; background: radial-gradient(260px circle at var(--hx, 50%) var(--hy, 50%), rgba(255, 255, 255, 0.46), transparent 62%); }
+.qfs .shelf-card.tilt:hover::after { opacity: 1; }
+
+@media (max-width: 767px) {
+  .qfs .cavewrap { width: 100%; height: auto; }
+  .qfs .cavewrap > .narr { position: static; width: auto; padding: 0 4px 16px; }
+  .qfs .cavewrap > .narr h1 { font-size: 28px; }
+  .qfs .cave-stage { position: relative; inset: auto; height: 480px; }
+  /* 暗态：矿石仍在原位，卡片以舞台居中弹出，同一时间只显示光柱下的一张 */
+  .qfs .cave-node { left: 0; width: 100%; }
+  .qfs .cave-node .spark { left: var(--x); margin-left: -16px; }
+  .qfs #caveNodes .cave-node .cave-card { left: 50%; right: auto; margin-left: calc(min(238px, 72vw) / -2); width: min(238px, 72vw); }
+  .qfs #caveNodes .cave-node.found .cave-card { opacity: calc(var(--near, 0)); pointer-events: none; }
+  .qfs .cave-graffiti.b { right: 5%; }
+  .qfs .cave-graffiti .g-note { max-width: 170px; }
+  /* 点亮态：舞台变为纵向卡片列表 */
+  .qfs .sc1.lit .cave-stage { height: auto; min-height: 300px; }
+  .qfs .sc1.lit .cave-wall { position: relative; inset: auto; min-height: 232px; }
+  .qfs .sc1.lit .cave-graffiti { position: absolute; bottom: auto; }
+  .qfs .sc1.lit .cave-graffiti.a { left: 14px; top: 60px; }
+  .qfs .sc1.lit .cave-graffiti.b { right: 14px; top: 136px; }
+  .qfs .sc1.lit #caveNodes { position: relative; inset: auto; display: grid; gap: 10px; margin: 12px; }
+  .qfs .sc1.lit .cave-node { position: relative; left: auto; top: auto; width: auto; height: auto; }
+  .qfs .sc1.lit .cave-node .spark { display: none; }
+  .qfs .sc1.lit #caveNodes .cave-card { position: relative; left: auto; right: auto; top: auto; bottom: auto; margin: 0; width: auto; opacity: 1; pointer-events: auto; }
+  .qfs #caveToggle .txt, .qfs .hnav .in #loginBtn { display: none; }
+  .qfs #lanternHud { top: 68px; }
+  .qfs .desk { height: 172px; }
+  .qfs .toy.coin { left: 4%; } .qfs .toy.note { left: 21%; } .qfs .toy.receipt { left: 47%; }
+  .qfs .toy-say { left: 12px; right: 12px; top: 140px; width: auto; transform: none; text-align: left; font-size: 12.5px; }
+  .qfs .stamptray { height: 110px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qfs .pill.snd { display: none; }
+  .qfs .cave-node:not(.found) .spark, .qfs .cave-node .spark::after, .qfs .uv-secret.near, .qfs .toy.toss .hopper, .qfs .vault-cell.now .vgem svg { animation: none !important; }
+  .qfs .seal.stamping { animation: none; }
+  .qfs .toy.toss .hopper, .qfs .toy.receipt:hover .hopper { transform: none; }
+  .qfs .cave-card { transform: none; }
+  .qfs .stamp, .qfs .toy .flip, .qfs .tape-card, .qfs #tapeFuture, .qfs #tapeFog, .qfs #tapeEnd, .qfs .cave-card, .qfs .cave-card .more { animation-duration: 1ms !important; transition-duration: 1ms !important; transition-delay: 0ms !important; }
+  .qfs #tapeTimer { display: none; }
+}
+
+/* ===== 14. v3.2 深岩矿洞 Hub × 双光谱勘探 × 发光矿石点缀（规格书 §8） → v3.3 黑曜石 × 香槟金黑金美学（规格书 §9） ===== */
+.qfs {
+  --hub-bg: #121110; --hub-bg-deep: #0D0D10; --hub-ink: #F5EFE6;
+  --hub-ink-muted: rgba(245, 239, 230, 0.62); --hub-ink-faint: rgba(245, 239, 230, 0.34);
+  --hub-line: rgba(245, 239, 230, 0.10); --hub-line-strong: rgba(245, 239, 230, 0.18);
+  --hub-card-vault: rgba(14, 13, 12, 0.86); --hub-accent: #CFA65B; --hub-wash: #2C2318;
+  /* v3.3 §9.2-A 黑金展柜 tokens：香槟金仅作细线与小面积高光，占画面 < 5% */
+  --gold-hi: #F2E2BA; --gold-mid: #CFA65B; --gold-lo: #8C6A2E; --gold-deep: #4A3718;
+  --gold-line: rgba(207, 166, 91, 0.22); --gold-line-hi: rgba(242, 226, 186, 0.62);
+  --hub-surface-top: rgba(31, 28, 25, 0.90); --hub-surface-bot: rgba(19, 17, 16, 0.94);
+  --hub-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* 模式 A · 黑曜石营地常亮：暖象牙高对比文字 + 拉丝黑曜石卡面 + 香槟金细线；主底色随 HUB_AMBIENT 联动（§9.3） */
+.qfs[data-hub] {
+  --ink: var(--hub-ink); --ink-muted: var(--hub-ink-muted); --ink-faint: var(--hub-ink-faint);
+  --line: var(--hub-line); --line-strong: var(--hub-line-strong); --paper: var(--hub-surface-bot); --paper-solid: #1C1917;
+  --hub-bg-active: var(--hub-bg); --hub-vein: #D8B874;
+  --wash: rgba(207, 166, 91, 0.16); --orb-accent: var(--hub-vein); --orb-ratio: 7%;
+  background-color: var(--hub-bg-active); transition: background-color 750ms var(--hub-ease), color 1100ms var(--ease);
+}
+.qfs[data-hub] .wash-orb { transition: background-color 750ms var(--hub-ease); }
+/* 模式 B · 紫外勘探：在当前主底色上叠 22% 极深蓝黑；常规正文微降饱和度退隐（突出光源对比） */
+.qfs[data-hub][data-lantern="on"] { background-color: color-mix(in srgb, var(--hub-bg-active) 78%, #07080C); }
+.qfs[data-hub] .hmain, .qfs[data-hub] .hfooter { transition: filter 700ms var(--ease); }
+.qfs[data-hub][data-lantern="on"] .hmain, .qfs[data-hub][data-lantern="on"] .hfooter { filter: saturate(0.66); }
+/* §9.2-B-1 拉丝黑曜石卡面 */
+.qfs[data-hub] .paper-card {
+  background: repeating-linear-gradient(118deg, rgba(255, 250, 240, 0.018) 0 1px, transparent 1px 4px), linear-gradient(155deg, var(--hub-surface-top), var(--hub-surface-bot));
+  border-color: rgba(207, 166, 91, 0.14); box-shadow: inset 0 1px 0 rgba(242, 226, 186, 0.10), 0 18px 42px -18px rgba(0, 0, 0, 0.82);
+}
+.qfs[data-hub] .lift:hover { box-shadow: inset 0 1px 0 rgba(242, 226, 186, 0.14), 0 24px 50px -18px rgba(0, 0, 0, 0.86); }
+/* §9.2-B-2 1px 斜向香槟金渐变金属外框：独立子元素 .gold-rim，不与 ::before 金丝 / ::after 扫光冲突 */
+.qfs .gold-rim { position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(135deg, rgba(242, 226, 186, 0.75) 0%, rgba(207, 166, 91, 0.22) 38%, rgba(140, 106, 46, 0.10) 62%, rgba(242, 226, 186, 0.55) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+  opacity: 0.36; transition: opacity 320ms ease; }
+.qfs .shelf-card:hover > .gold-rim, .qfs .shelf-card.is-selected > .gold-rim, .qfs .cont:hover > .gold-rim, .qfs .mapcard:hover > .gold-rim, .qfs .duo-card:hover > .gold-rim { opacity: 1; }
+/* §9.2-B-3 金丝点亮 / §9.2-B-4 光标跟随的香槟金镜面扫光 */
+.qfs .shelf-card:hover::before, .qfs .shelf-card.is-selected::before, .qfs .cont:hover::before { opacity: 1; box-shadow: 0 0 8px rgba(242, 226, 186, 0.45); }
+.qfs[data-hub] .shelf-card.tilt::after { background: radial-gradient(360px circle at var(--hx, 50%) var(--hy, 50%), rgba(242, 226, 186, 0.10) 0%, rgba(207, 166, 91, 0.04) 40%, transparent 72%); }
+/* §9.2-C 统一黑金控件：按钮 / 胶囊 / 顶栏 / 进度条 */
+.qfs[data-hub] .pill { background: rgba(207, 166, 91, 0.07); color: var(--hub-ink); border-color: rgba(207, 166, 91, 0.26); }
+.qfs[data-hub] .pill:hover { border-color: rgba(242, 226, 186, 0.55); }
+.qfs[data-hub] .btn { background: linear-gradient(180deg, #E5CC94 0%, #C69B4F 100%); color: #17130E; box-shadow: inset 0 1px 0 rgba(255, 250, 235, 0.62), 0 10px 24px -10px rgba(0, 0, 0, 0.7); transition: transform 220ms var(--ease), filter 220ms ease, box-shadow 220ms ease; }
+.qfs[data-hub] .btn:hover { filter: brightness(1.06); box-shadow: inset 0 1px 0 rgba(255, 250, 235, 0.7), 0 14px 30px -10px rgba(0, 0, 0, 0.8); }
+.qfs[data-hub] #tapeLong { background: #3D947A; color: #0E0D0B; } /* 盘感挑战：仅做多 / 做空保留低饱和方向色 */
+.qfs[data-hub] .btn-ghost { background: rgba(207, 166, 91, 0.06); color: var(--hub-ink); border-color: rgba(207, 166, 91, 0.34); box-shadow: inset 0 1px 0 rgba(242, 226, 186, 0.08); }
+
+/* §8.3 / §8.4 背景层：位于 #ambient(0) 之上、#hub 内容(10) 之下，绝不遮挡文字与按钮 */
+.qfs #hubCaveLayer { position: fixed; inset: 0; z-index: 2; pointer-events: none; display: none; }
+.qfs[data-hub] #hubCaveLayer { display: block; }
+/* 1. 岩层剪影：常亮时极淡，勘探时加深轮廓 */
+.qfs #hubStrata { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.qfs #hubStrata .far, .qfs #hubStrata .near { fill: #0C0A09; transition: opacity 700ms var(--ease); }
+.qfs #hubStrata .far { opacity: 0.30; }
+.qfs #hubStrata .near { opacity: 0.48; }
+.qfs[data-lantern="on"] #hubStrata .far { opacity: 0.5; }
+.qfs[data-lantern="on"] #hubStrata .near { opacity: 0.72; }
+/* 2. 0700.HK 石英矿脉：颜色与不透明度随 HUB_AMBIENT 联动（默认暗金 0.09 → 版块氛围 0.22 → 紫外光束激发 0.45） */
+.qfs #hubVeins { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.qfs #hubVeins path { fill: none; stroke: var(--hub-vein, #D8B874); stroke-width: 1.2; opacity: 0.09; transition: opacity 750ms var(--hub-ease), stroke 750ms var(--hub-ease); }
+.qfs[data-hub][data-gem] #hubVeins path { opacity: 0.22; }
+.qfs[data-hub][data-lantern="on"] #hubVeins path { stroke: #8FE6D0; opacity: calc(0.1 + var(--glow, 0) * 0.35); transition: none; }
+/* 3. 7 枚嵌入式原生发光矿石：周期各异的柔和宝石呼吸；靠近放大折射高光；紫外光束下荧光激发 */
+.qfs .hub-ore { position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); padding: 0; border: 0; background: none; overflow: visible; pointer-events: auto; cursor: pointer; transform: translate(-50%, -50%) rotate(var(--rot)); transition: transform 260ms var(--ease); animation: ore-breath var(--dur, 5.5s) ease-in-out var(--dl, 0s) infinite; }
+.qfs .hub-ore svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c) 45%, transparent)); transition: filter 260ms ease; }
+.qfs .hub-ore .f { fill: color-mix(in srgb, var(--c) var(--fm), var(--mx)); }
+.qfs .hub-ore .hl { fill: none; stroke: color-mix(in srgb, var(--c) 40%, #fff); stroke-width: 0.5; stroke-linejoin: round; stroke-linecap: round; opacity: 0.7; }
+.qfs .hub-ore .f-core { fill: color-mix(in srgb, var(--c) 55%, #FFF4D6); }
+.qfs .hub-ore:hover, .qfs .hub-ore:focus-visible { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1.16); }
+.qfs .hub-ore:hover svg, .qfs .hub-ore:focus-visible svg { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--c) 75%, transparent)) brightness(1.22); }
+.qfs .hub-ore.lit { animation: none; opacity: 1; }
+.qfs .hub-ore.lit svg { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 85%, transparent)) drop-shadow(0 0 14px rgba(126, 224, 195, 0.55)) brightness(1.6); }
+.qfs .hub-ore.knock { animation: ore-knock 520ms cubic-bezier(0.3, 0.8, 0.3, 1); }
+.qfs .hub-ore .dust { position: absolute; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px; border-radius: 50%; background: var(--dc); box-shadow: 0 0 6px var(--dc); pointer-events: none; animation: ore-dust 780ms cubic-bezier(0.2, 0.7, 0.3, 1) var(--dd, 0ms) forwards; }
+@keyframes ore-breath { 0%, 100% { opacity: 0.38; } 50% { opacity: 0.65; } }
+@keyframes ore-knock { 0% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1); } 30% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(0.9); } 65% { transform: translate(-50%, -50%) rotate(calc(var(--rot) + 4deg)) scale(1.14); } 100% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1); } }
+@keyframes ore-dust { 0% { transform: translate(0, 0) scale(1); opacity: 0.95; } 100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; } }
+.qfs #oreHint { position: fixed; left: 50%; bottom: 64px; z-index: 50; max-width: min(440px, calc(100vw - 32px)); padding: 9px 16px; border-radius: 999px; background: rgba(19, 17, 16, 0.94); border: 1px solid color-mix(in srgb, var(--c, #E2B36B) 45%, transparent); color: rgba(250, 245, 236, 0.92); font: 400 13px/1.5 var(--font-sans); text-align: center; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); pointer-events: none; opacity: 0; }
+.qfs #oreHint.on { animation: ore-hint 3s ease forwards; }
+@keyframes ore-hint { 0% { opacity: 0; transform: translate(-50%, 10px); } 10%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -6px); } }
+/* 仅在两侧确有岩壁留白时显示：内容列 1180px 居中，视口 ≥ 1280px 时矿石与卡片零重叠；更窄时（含移动端）隐藏保持清爽 */
+@media (max-width: 1279px) { .qfs .hub-ore { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .qfs[data-hub] .hmain, .qfs[data-hub] .hfooter { transition-duration: 1ms; }
+  .qfs[data-hub], .qfs[data-hub] .wash-orb, .qfs .gold-rim, .qfs #hubVeins path { transition-duration: 1ms !important; }
+  .qfs .shelf-card.is-selected .sel-mark { animation: none !important; }
+  .qfs .hub-ore { animation: none !important; opacity: 0.62; }
+  .qfs .hub-ore .dust { display: none; }
+  .qfs #oreHint.on { animation: none; opacity: 1; transition: opacity 180ms linear; }
+}
+
+/* ===== 15. React 落地补充（样式表由原型 v3.3 作用域化派生；以下仅为 JSX 迁移所需的少量补充） ===== */
+.qfs { min-height: 100svh; display: flow-root; }
+.qfs [hidden] { display: none !important; }
+.qfs .spread-card.flat { box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(255, 253, 249, 0.45); }
+.qfs .mt14 { margin: 14px 0 0; }
+.qfs .scene.is-fading { animation: qfs-fade-180 180ms linear; }
+@keyframes qfs-fade-180 { from { opacity: 0; } to { opacity: 1; } }
+.qfs .pbar { position: relative; height: 6px; margin-top: 12px; border-radius: 999px; background: rgba(207, 166, 91, 0.14); overflow: hidden; }
+.qfs .pbar i { display: block; height: 100%; border-radius: inherit; background: repeating-linear-gradient(135deg, var(--gold-lo) 0 3px, var(--gold-mid) 3px 6px), linear-gradient(90deg, var(--gold-lo), var(--gold-mid), var(--gold-hi)); background-blend-mode: overlay; box-shadow: 0 0 10px rgba(207, 166, 91, 0.45); }
+.qfs .lrow .ulinks { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.qfs .lrow .ulinks a { color: var(--gold-hi); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(207, 166, 91, 0.4); }
+.qfs .lrow .ulinks a:hover { text-decoration-color: var(--gold-hi); }
+.qfs .lrow p b { color: var(--ink); font-family: var(--font-mono); font-size: 12px; }
+.qfs .flinks .linkbtn { font-size: 14px; color: var(--hub-ink); text-decoration-color: rgba(207, 166, 91, 0.4); }
+.qfs .only-touch { display: none; }
+@media (hover: none), (pointer: coarse) { .qfs .only-desk { display: none; } .qfs .only-touch { display: inline; } }
+.qfs .shelf-slot > .sel-mark { position: absolute; right: 46px; top: 12px; z-index: 2; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; font-size: 10px; line-height: 24px; color: var(--gold-hi); opacity: 0.5; cursor: pointer; transition: opacity 300ms ease; }
+.qfs .shelf-slot > .sel-mark:hover, .qfs .shelf-slot > .sel-mark:focus-visible { opacity: 1; }
+.qfs .shelf-slot > .sel-mark[aria-pressed="true"] { opacity: 1; animation: sel-breath 2.4s ease-in-out infinite; }
+.qfs .hlinks a.admin-hidden { display: none; }
+.qfs .stage-enter { opacity: 0; }
+.qfs .pbar i { width: var(--pct, 0%); transition: width 700ms var(--ease); }
+.qfs .vprog { color: var(--c); }

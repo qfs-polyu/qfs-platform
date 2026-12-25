@@ -1,0 +1,571 @@
+'use client';
+
+import {useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode} from 'react';
+import {useLocale, useTranslations} from 'next-intl';
+import {Link, usePathname, useRouter} from '@/i18n/navigation';
+import OreSpecimen, {ORES} from '@/components/minerals/OreSpecimen';
+import useSession from '@/components/useSession';
+import {useLearningProgress} from '@/components/progress/useLearningProgress';
+import {isAdmin} from '@/lib/session';
+import {readHubPrefs, readStudyPath, saveHubPrefs} from '@/lib/onboarding';
+import {sfx} from '@/lib/sfx';
+import {formatPercent} from '@/lib/story-format';
+import type {HubLevel} from '@/lib/welcome-data';
+import {bindTilt, paintBody} from '../welcome/storyEngine';
+import {applyAmbient, createHubLantern, createTape, knockOre, placePopover, wallVeins, type TapeState} from './hubEngine';
+import {HUB_AMBIENT, HUB_ORES, SHELF_KEYS, STRATA} from '../story/palette';
+import OreVault, {type OreState} from './OreVault';
+import SecretMark, {type Secret} from './SecretMark';
+import Shelf from './Shelf';
+import TapeChallenge from './TapeChallenge';
+
+export type HubModel = {
+  levels: HubLevel[];
+  tape: number[];
+  tapeRange: string;
+  oos: {is: number; oos: number};
+  codingTotal: number;
+  researchTotal: number;
+  assignmentCount: number;
+};
+
+type Section = (typeof SHELF_KEYS)[number];
+type Href = Parameters<typeof Link>[0]['href'];
+const IDLE_TAPE: TapeState = {started: false, done: false, waiting: null, streak: 0, best: 0, outcome: null};
+const vars = (style: Record<string, string>) => style as CSSProperties;
+
+/** The dark ground of the hub, shown for the instant before the page decides whether to open it. */
+export function HubFallback() {
+  return <div className="qfs" data-hub="" aria-busy="true" style={{'--bg': '#121110'} as CSSProperties} />;
+}
+
+/**
+ * The home page: the black-gold cave hub. A display case of obsidian and
+ * champagne around the learner's own progress — which lesson comes next, how
+ * deep they have mined, and what each part of the platform is for.
+ */
+export default function HubDashboard({model}: {model: HubModel}) {
+  const t = useTranslations('hub');
+  const ts = useTranslations('story');
+  const tf = useTranslations('footer');
+  const locale = useLocale();
+  const pathname = usePathname();
+  const router = useRouter();
+  const root = useRef<HTMLDivElement>(null);
+  const {session} = useSession();
+  const {state, signedIn, progress} = useLearningProgress();
+
+  const [dark, setDark] = useState(false);
+  const [sfxOn, setSfxOn] = useState(false);
+  const [secrets, setSecrets] = useState<number[]>([]);
+  const [openSecret, setOpenSecret] = useState<number | null>(null);
+  const [selected, setSelected] = useState<Section | null>(null);
+  const [hovered, setHovered] = useState<Section | null>(null);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [vaultSel, setVaultSel] = useState<number | null>(null);
+  const [hint, setHint] = useState('');
+  const [toast, setToast] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [tape, setTape] = useState<TapeState>(IDLE_TAPE);
+  const [best, setBest] = useState(0);
+
+  const lantern = useRef<ReturnType<typeof createHubLantern> | null>(null);
+  const tapeEngine = useRef<ReturnType<typeof createTape> | null>(null);
+  const timers = useRef<number[]>([]);
+  const hintTimer = useRef(0);
+  const bestRef = useRef(0);
+  const darkRef = useRef(false);
+  const selRef = useRef<Section | null>(null);
+  const openRef = useRef<number | null>(null);
+  const tapeRef = useRef(IDLE_TAPE);
+  const callTape = useRef<(dir: 1 | -1) => void>(() => {});
+
+  const secretList = t.raw('secrets') as Secret[];
+  const oreTaps = t.raw('oreTap') as string[];
+  const shelfNames = (t.raw('shelf') as {t: string}[]).map((c) => c.t);
+  const veins = useMemo(() => wallVeins(model.tape), [model.tape]);
+
+  /* ---------- the learner's own progress ---------- */
+  const member = state === 'ready' && signedIn;
+  const email = session?.user?.email ?? '';
+  const displayName: string = (session?.user?.user_metadata?.name as string | undefined) ?? email.split('@')[0];
+  const studyPath = readStudyPath();
+  const studyLabel = studyPath && studyPath !== 'undecided' ? t(`paths.${studyPath}`) : '';
+
+  /** A level is mined once its gate is passed; it is being mined while it is the learner's current level. */
+  const oreState = (i: number): OreState => {
+    const level = progress?.levels[i];
+    if (!level) return 'todo';
+    if (level.status === 'passed') return 'done';
+    return level.status === 'in_progress' || progress?.currentLevelId === model.levels[i]?.id ? 'now' : 'todo';
+  };
+  const oreStates = model.levels.map((_, i) => oreState(i));
+  const currentIdx = model.levels.findIndex((level) => level.id === progress?.currentLevelId);
+  const focusIdx = currentIdx >= 0 ? currentIdx : model.levels.findIndex((_, i) => oreStates[i] !== 'done');
+  const focusLevel = focusIdx >= 0 ? model.levels[focusIdx] : null;
+  const openUnits = (focusIdx >= 0 ? progress?.levels[focusIdx]?.units : undefined)?.filter((u) => u.status !== 'unavailable') ?? [];
+  const unitsDone = openUnits.filter((u) => u.status === 'passed').length;
+  const nextUnitKey = openUnits.find((u) => u.status !== 'passed')?.key ?? openUnits[0]?.key;
+  const nextUnit = focusLevel?.units.find((u) => u.key === nextUnitKey) ?? null;
+  const unitPct = openUnits.length ? (unitsDone / openUnits.length) * 100 : 0;
+
+  const trackDone = (track: 'coding' | 'research') =>
+    (progress?.levels ?? []).reduce((sum, level) => sum + level.units.filter((u) => u.key.startsWith(`${track}-`) && u.status === 'passed').length, 0);
+
+  /** The first unit of a track that has content, wherever in the curriculum it lives. */
+  const firstHref = (track: 'trading' | 'coding' | 'research'): Href => {
+    for (const level of model.levels) {
+      const unit = level.units.find((u) => u.key.startsWith(`${track}-`) && (u.live || u.extension));
+      if (unit) return unit.href as Href;
+    }
+    return '/learn';
+  };
+  const sectionHref: Record<Section, Href> = {
+    trading: firstHref('trading'),
+    coding: firstHref('coding'),
+    research: firstHref('research'),
+    labs: '/learn/lab',
+    assign: '/assignments',
+    assess: '/assessment'
+  };
+  const sectionBadge: Partial<Record<Section, string>> = member
+    ? {
+        coding: t('badgeCoding', {done: trackDone('coding'), total: model.codingTotal}),
+        research: t('badgeResearch', {done: trackDone('research'), total: model.researchTotal})
+      }
+    : {};
+
+  const showToast = (text: string, ms = 3600) => {
+    setToast(text);
+    timers.current.push(window.setTimeout(() => setToast(''), ms));
+  };
+
+  const setSpectrum = (mode: 'dark' | 'campfire') => {
+    setDark(mode === 'dark');
+    saveHubPrefs({mode});
+    sfx().switchClick(mode === 'dark');
+  };
+
+  /** Long or short: the first press starts the clock, the second makes the call. */
+  const tapeCall = (dir: 1 | -1) => {
+    const tp = tapeEngine.current;
+    if (!tp) return;
+    if (!tapeRef.current.started || tapeRef.current.done) {
+      tp.start();
+      sfx().switchClick(true);
+    } else tp.call(dir);
+  };
+  useEffect(() => {
+    callTape.current = tapeCall;
+  });
+
+  const toggleSection = (key: Section) => {
+    const next = selected === key ? null : key;
+    setSelected(next);
+    sfx().pluck(SHELF_KEYS.indexOf(key));
+    if (next) showToast(t('lockedToast', {name: shelfNames[SHELF_KEYS.indexOf(key)] ?? ''}));
+  };
+
+  const pickSecret = (k: number, anchor: HTMLElement) => {
+    if (!dark || k >= secretList.length) return;
+    if (!secrets.includes(k)) {
+      const next = [...secrets, k];
+      setSecrets(next);
+      saveHubPrefs({secrets: next});
+      sfx().crystal(k);
+      if (next.length === secretList.length) showToast(t('badgeToast'), 5200);
+    }
+    setOpenSecret(k);
+    const pop = root.current?.querySelector<HTMLElement>('#uvPopover') ?? null;
+    requestAnimationFrame(() => pop && placePopover(pop, anchor, anchor.dataset.drop ?? 'up'));
+  };
+
+  const renderSecret = (k: number, slotClass: string): ReactNode => (
+    <span className={`uv-slot ${slotClass}`} data-slot={k} data-drop={k === 0 ? 'down' : 'up'}>
+      <SecretMark k={k} found={secrets.includes(k)} dark={dark} list={secretList} onPick={pickSecret} />
+    </span>
+  );
+
+  /* ---------- mount: the lantern, the tape, the keyboard ---------- */
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const pending = timers.current;
+    paintBody('#121110');
+    const sound = sfx();
+    const unsubscribe = sound.subscribe(setSfxOn);
+    setSfxOn(sound.on);
+    const prefs = readHubPrefs();
+    setDark(prefs.mode === 'dark');
+    setSecrets(prefs.secrets);
+    bestRef.current = prefs.tapeBest;
+    setBest(prefs.tapeBest);
+    applyAmbient(el, 'default', HUB_AMBIENT);
+
+    const lt = createHubLantern(el);
+    lantern.current = lt;
+    lt.refresh();
+    const tp = createTape(el, model.tape, (next) => {
+      setTape(next);
+      if (next.done && next.best > bestRef.current) {
+        bestRef.current = next.best;
+        setBest(next.best);
+        saveHubPrefs({tapeBest: next.best});
+      }
+      if (next.done) {
+        if (next.outcome?.win === true) sound.crystal(4);
+        else if (next.outcome?.win === false) sound.thud();
+        else sound.tick();
+      }
+    });
+    tapeEngine.current = tp;
+    tp.layout();
+
+    const onMove = (e: PointerEvent) => lt.point(e.clientX, e.clientY);
+    el.addEventListener('pointermove', onMove);
+    const onResize = () => {
+      lt.resize();
+      tp.layout();
+      el.querySelectorAll<HTMLElement>('.tilt').forEach(bindTilt);
+    };
+    window.addEventListener('resize', onResize);
+    const onScroll = () => requestAnimationFrame(() => lt.refresh());
+    window.addEventListener('scroll', onScroll, {passive: true});
+
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.key === 'Escape') {
+        // in order: close a note, leave the ultraviolet spectrum, release a locked section
+        if (openRef.current !== null) setOpenSecret(null);
+        else if (darkRef.current) setSpectrum('campfire');
+        else if (selRef.current) setSelected(null);
+        return;
+      }
+      const k = e.key.toLowerCase();
+      if (k === 'l' || k === 's') callTape.current(k === 'l' ? 1 : -1);
+    };
+    window.addEventListener('keydown', onKey);
+
+    // a click on empty ground closes the note and releases the locked section
+    const onOutside = (e: MouseEvent) => {
+      const target = e.target as Element;
+      if (openRef.current !== null && !target.closest('#uvPopover, .uv-secret')) setOpenSecret(null);
+      if (selRef.current && !target.closest('.shelf-card, .sel-mark')) setSelected(null);
+    };
+    el.addEventListener('click', onOutside);
+
+    const ores = [...el.querySelectorAll<HTMLElement>('.hub-ore')];
+    const onKnock = (e: Event) => {
+      const node = e.currentTarget as HTMLElement;
+      const i = Number(node.dataset.ore);
+      sound.crystal(i % 6);
+      knockOre(node, node.style.getPropertyValue('--c') || ORES[0].g);
+      const [x, y] = lt.lamp.lamp();
+      lt.lamp.burst(x, y, ORES[HUB_ORES[i]?.ore ?? 0].g);
+      setHint(oreTaps[i] ?? '');
+      window.clearTimeout(hintTimer.current);
+      hintTimer.current = window.setTimeout(() => setHint(''), 4200);
+    };
+    ores.forEach((o) => o.addEventListener('click', onKnock));
+    el.querySelectorAll<HTMLElement>('.tilt').forEach(bindTilt);
+
+    return () => {
+      unsubscribe();
+      el.removeEventListener('pointermove', onMove);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('keydown', onKey);
+      el.removeEventListener('click', onOutside);
+      ores.forEach((o) => o.removeEventListener('click', onKnock));
+      pending.forEach((id) => window.clearTimeout(id));
+      window.clearTimeout(hintTimer.current);
+      tp.dispose();
+      lantern.current = null;
+      tapeEngine.current = null;
+    };
+  }, [model, oreTaps]);
+
+  // values the listeners above need, kept current without re-binding them
+  useEffect(() => {
+    darkRef.current = dark;
+    selRef.current = selected;
+    openRef.current = openSecret;
+    tapeRef.current = tape;
+  });
+
+  // the veil follows the spectrum
+  useEffect(() => {
+    lantern.current?.enter(!dark);
+  }, [dark]);
+
+  // the ground colour follows the section being looked at
+  useLayoutEffect(() => {
+    if (root.current) applyAmbient(root.current, selected ?? hovered ?? 'default', HUB_AMBIENT);
+  }, [selected, hovered]);
+
+  // the marks and the ores move when the page changes shape
+  useLayoutEffect(() => {
+    const id = requestAnimationFrame(() => lantern.current?.refresh());
+    return () => cancelAnimationFrame(id);
+  }, [mapOpen, member, vaultSel, tape.started]);
+
+  const allSecrets = secrets.length === secretList.length;
+  const secretText = (k: number) =>
+    k === 3 ? t('secrets.3.d', {is: formatPercent(model.oos.is), oos: formatPercent(model.oos.oos)}) : secretList[k]?.d ?? '';
+
+  return (
+    <div
+      ref={root}
+      className="qfs"
+      lang={locale}
+      data-hub=""
+      data-lantern={dark ? 'on' : undefined}
+      data-gem={selected ?? hovered ?? undefined}
+      style={vars({'--bg': '#121110'})}
+    >
+      <div id="hubCaveLayer" aria-hidden="true">
+        <svg id="hubStrata" viewBox="0 0 1000 500" preserveAspectRatio="none">
+          {STRATA.map((d, i) => (
+            <path key={i} className={i % 2 === 0 ? 'far' : 'near'} d={d} />
+          ))}
+        </svg>
+        <svg id="hubVeins" viewBox="0 0 1000 500" preserveAspectRatio="none">
+          {veins.flat().map((v, i) => (
+            <path key={i} d={v.d} />
+          ))}
+        </svg>
+        {HUB_ORES.map((o, i) => (
+          <button
+            type="button"
+            key={i}
+            className="hub-ore"
+            data-ore={i}
+            style={vars({
+              left: `${o.x}%`,
+              top: `${o.y}%`,
+              '--s': `${o.s}px`,
+              '--rot': `${o.rot}deg`,
+              '--dur': `${o.dur}s`,
+              '--dl': `${(i * 0.37).toFixed(2)}s`,
+              '--c': ORES[o.ore]?.g ?? ORES[0].g
+            })}
+            aria-label={oreTaps[i]}
+          >
+            <OreSpecimen kind={ORES[o.ore]?.id ?? 'hex'} />
+          </button>
+        ))}
+      </div>
+
+      <main id="hub">
+        <header className="hnav">
+          <div className="in">
+            <Link href="/" className="logo" aria-label="QFS">
+              <i>Q</i>QFS
+            </Link>
+            <nav className={`hlinks${menuOpen ? ' open' : ''}`} id="hubLinks">
+              <Link href="/" className="on">
+                {t('navHome')}
+              </Link>
+              <Link href="/learn">{t('navLearn')}</Link>
+              <Link href="/learn/lab">{t('navLabs')}</Link>
+              <Link href="/assignments">{t('navAssignments')}</Link>
+              <Link href="/me">{t('navMe')}</Link>
+              <Link href="/admin" className={isAdmin(session) ? undefined : 'admin-hidden'}>
+                {t('navAdmin')}
+              </Link>
+              {!member && (
+                <Link href="/auth" className="pill" id="loginDrawer">
+                  {t('login')}
+                </Link>
+              )}
+            </nav>
+            <div className="hright">
+              <button type="button" className="pill snd" aria-pressed={sfxOn} aria-label={sfxOn ? ts('sndOn') : ts('sndOff')} title={sfxOn ? ts('sndOn') : ts('sndOff')} onClick={() => sfx().toggle()}>
+                {sfxOn ? '🔊' : '🔇'}
+              </button>
+              <button type="button" className="pill" id="caveToggle" aria-pressed={dark} onClick={() => setSpectrum(dark ? 'campfire' : 'dark')}>
+                {dark ? t('caveToggleOn') : t('caveToggleOff')}
+              </button>
+              <button type="button" className="pill lang" aria-label={ts('langAria')} onClick={() => router.replace(pathname, {locale: locale === 'zh' ? 'en' : 'zh'})}>
+                <b className={locale === 'zh' ? 'on' : ''}>中文</b>
+                <span>/</span>
+                <b className={locale === 'en' ? 'on' : ''}>EN</b>
+              </button>
+              {member ? (
+                <Link href="/me" className="avatar" id="avatar" title={email}>
+                  {(displayName || 'Q').charAt(0).toUpperCase()}
+                </Link>
+              ) : (
+                <Link href="/auth" className="pill" id="loginBtn">
+                  {t('login')}
+                </Link>
+              )}
+              <button type="button" className="burger" id="burger" aria-label={t('burgerAria')} aria-expanded={menuOpen} aria-controls="hubLinks" onClick={() => setMenuOpen(!menuOpen)}>
+                <i />
+                <i />
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <div className="hmain">
+          <div className="hrow">
+            <h1 className="greet">
+              <span id="greet">{member && displayName ? t('greetMember', {name: displayName}) : t('greetGuest')}</span>
+              {allSecrets && (
+                <span className="explorer-badge" id="explorerBadge">
+                  {t('badge')}
+                </span>
+              )}
+              {member && studyLabel && (
+                <span className="route" id="route">
+                  {studyLabel}
+                </span>
+              )}
+            </h1>
+            <Link href="/welcome" className="pill" id="how">
+              {t('how')}
+            </Link>
+            {renderSecret(0, '')}
+          </div>
+
+          <div className="focus">
+            <span className="shelf-slot">
+              <div className="paper-card lift cont" id="continueCard">
+                <i className="gold-rim" aria-hidden="true" />
+                {member ? (
+                  nextUnit ? (
+                    <>
+                      <h2>{focusLevel?.topic}</h2>
+                      <p className="lesson">{nextUnit.title}</p>
+                      <div className="pbar" aria-hidden="true">
+                        <i style={vars({'--pct': `${unitPct}%`})} />
+                      </div>
+                      <p>{t('contProgress', {done: unitsDone, total: openUnits.length})}</p>
+                      <div className="btns">
+                        <Link className="btn sm" href={nextUnit.href as Href}>
+                          {t('contBtn')}
+                        </Link>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <h2>{t('contAllTitle')}</h2>
+                      <p>{t('contAllDesc')}</p>
+                      <div className="btns">
+                        <Link className="btn sm" href="/learn">
+                          {t('contAllBtn')}
+                        </Link>
+                      </div>
+                    </>
+                  )
+                ) : (
+                  <>
+                    <h2>{t('guestTitle')}</h2>
+                    <p>{t('guestDesc')}</p>
+                    <div className="btns">
+                      <Link className="btn sm" href="/assessment">
+                        {t('guestBtn')}
+                      </Link>
+                      <Link className="btn btn-ghost sm" href="/learn/trading/basics">
+                        {t('guestBtn2')}
+                      </Link>
+                    </div>
+                  </>
+                )}
+              </div>
+              {renderSecret(1, 'cont')}
+            </span>
+
+            <OreVault
+              levels={model.levels}
+              member={member}
+              states={oreStates}
+              focusIdx={focusIdx}
+              unitsDone={unitsDone}
+              unitsTotal={openUnits.length}
+              mapOpen={mapOpen}
+              vaultSel={vaultSel}
+              onToggleMap={() => setMapOpen(!mapOpen)}
+              onSelect={(i) => {
+                setVaultSel(i);
+                if (i !== null) sfx().pluck(i);
+              }}
+              renderSecret={renderSecret}
+            />
+          </div>
+
+          <Shelf
+            hrefs={sectionHref}
+            badges={sectionBadge}
+            assignmentCount={model.assignmentCount}
+            selected={selected}
+            onHover={setHovered}
+            onToggle={toggleSection}
+            renderSecret={renderSecret}
+          />
+
+          <div className="duo">
+            <div className="paper-card duo-card lift">
+              <i className="gold-rim" aria-hidden="true" />
+              <h2>{t('assessTitle')}</h2>
+              <p>{t('assessDesc')}</p>
+              <Link className="btn sm" href="/assessment">
+                {t('assessBtn')}
+              </Link>
+            </div>
+            <TapeChallenge
+              tape={tape}
+              best={best}
+              range={model.tapeRange}
+              count={model.tape.length}
+              onCall={tapeCall}
+              onNext={() => tapeEngine.current?.start()}
+              renderSecret={renderSecret}
+            />
+          </div>
+        </div>
+
+        <footer className="hfooter">
+          <div className="flinks">
+            <Link href="/welcome" id="howFoot">
+              {t('howShort')}
+            </Link>
+            <button type="button" className="linkbtn" onClick={() => showToast(t('aboutTeam'))}>
+              {t('aboutTeam')}
+            </button>
+            {renderSecret(5, '')}
+          </div>
+          <div className="fright">
+            <span>{tf('disclaimer')}</span>
+            <br />
+            <span>{tf('org')}</span>
+          </div>
+        </footer>
+      </main>
+
+      <canvas id="hubLanternCanvas" aria-hidden="true" />
+      <div id="lanternHud" hidden={!dark}>
+        <span id="lanternCount">{t('lanternCount', {n: secrets.length})}</span>
+        <button type="button" className="pill" id="lanternOff" onClick={() => setSpectrum('campfire')}>
+          {t('lanternOff')}
+        </button>
+      </div>
+      <div id="uvPopover" role="tooltip" hidden={openSecret === null}>
+        {openSecret !== null && (
+          <>
+            <b>{secretList[openSecret]?.t}</b>
+            <span>{secretText(openSecret)}</span>
+          </>
+        )}
+      </div>
+      <div id="oreHint" className={hint ? 'on' : undefined} role="status" aria-live="polite" hidden={!hint}>
+        {hint}
+      </div>
+      <div id="toast" className="mono" role="status" aria-live="polite" hidden={!toast}>
+        {toast}
+      </div>
+    </div>
+  );
+}

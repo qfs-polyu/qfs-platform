@@ -603,5 +603,414 @@
       "check": "Don't take this page on trust. Download the numbers and work them out again on your own computer.",
       "note": "This is the backtest lab of the QFS learning platform, shown here on its own."
     }
+  },
+  "welcome": {
+    "skip": "Skip intro →",
+    "chapters": [
+      "INTRODUCTION",
+      "PROBLEM-DRIVEN",
+      "EXPLORATORY",
+      "DIVERSIFIED PATHS",
+      "HOW IT WORKS",
+      "ABOUT QFS",
+      "GET STARTED"
+    ],
+    "tips": [
+      "Opening",
+      "Problem-driven",
+      "Exploratory",
+      "Many paths",
+      "How it works",
+      "About us",
+      "Start"
+    ],
+    "stageAria": "Introduction",
+    "dotsAria": "Scenes",
+    "hookAria": "Equity curve",
+    "guessAria": "Guess",
+    "metroAria": "Three tracks",
+    "s0kick": "INTRODUCTION & GETTING STARTED · 3 MIN",
+    "s0title": "A backtest says <em>{peek}</em>.{br}Would you invest?",
+    "s0sub": "A double moving-average strategy on Tencent (0700.HK) · real daily prices",
+    "s0range": "2024–2026 · 0700.HK",
+    "s0base": "Value = 1",
+    "s0yes": "Yes, I would",
+    "s0no": "Not sure",
+    "s0capPeek": "Backtest that peeks at the close · {peek}",
+    "s0capHonest": "Honest execution at the next open · {honest}",
+    "s0pickedYes": "Most people say yes at first sight.",
+    "s0pickedNo": "Your doubt is well placed.",
+    "s0truth": "One strategy, the same prices. The only difference: whether the backtest peeked at each day’s closing price. The version you could actually trade returned <b>{honest}</b>.",
+    "s0teach": "That is how we teach: the question comes first, the truth second.",
+    "s0next": "Keep exploring ↓",
+    "s1kick": "HOW WE TEACH ① · PROBLEM-DRIVEN",
+    "s1title": "Every unit starts with a real question",
+    "s1sub": "No concepts up front. A question you cannot yet answer comes first, then the tools to answer it. The market is an unlit mine — noise is the dark, look-ahead bias is a mirage on the wall, and genuine alpha is rare ore buried deep. Quant is building your own lantern and mining with math and code. Raise it and mine the four question ores hidden in the walls.",
+    "qcards": [
+      {
+        "id": "Q.01",
+        "tag": "Labs · Backtest lab",
+        "c": "labs",
+        "q": "What is one peek at the closing price worth?",
+        "to": "Backtest lab",
+        "more": "Move the parameters yourself and see which days the unfair advantage comes from."
+      },
+      {
+        "id": "Q.02",
+        "tag": "Coding · Python",
+        "c": "coding",
+        "q": "Why is my code throwing an error?",
+        "to": "Coding lesson 1",
+        "more": "Start with variables, printing and reading errors, running Python right in the browser."
+      },
+      {
+        "id": "Q.03",
+        "tag": "Research · Quant",
+        "c": "research",
+        "q": "Does momentum work in Hong Kong stocks?",
+        "to": "Research layer 3",
+        "more": "Take a momentum factor end to end on real data: data → factor → groups → returns → metrics."
+      },
+      {
+        "id": "Q.04",
+        "tag": "Trading · Markets",
+        "c": "trading",
+        "q": "What is this candle hiding?",
+        "to": "Candlestick reader",
+        "more": "Click any candle to see its open, high, low and close, and the buying and selling behind it."
+      }
+    ],
+    "gA": "Never read a return on its own. Ask how much volatility you bore for it",
+    "gB": "The costliest illusion in backtesting: buying today’s ticket with tomorrow’s answer",
+    "caveLightOn": "☀️ Turn on lights",
+    "caveLightOff": "🔦 Lights off",
+    "caveReset": "↺ Reset",
+    "caveCount": "⛏️ {n} / 4 ore mined",
+    "caveHintDesk": "Move the cursor to sweep the lantern · click an ore to mine it",
+    "caveHintTouch": "Drag the beam to explore the cave, or turn on the lights",
+    "s2kick": "HOW WE TEACH ② · EXPLORATORY",
+    "s2title": "Guess first. Then drag and watch it compute.",
+    "s2sub": "No conclusion up front. You guess, and the platform computes the answer.",
+    "s2note": "Every number below comes from the platform’s backtest engine.",
+    "s2guessKick": "TAKE A GUESS FIRST",
+    "s2guessQ": "Run the same strategy with honest execution and a 50 bp (0.5%) fee on each of {changes} trades. How much of a HK${capital} account goes to fees?",
+    "s2wrong": "Not quite. Try another.",
+    "s2right": "Right. Now drag the slider and watch the fees eat into the account.",
+    "s2slider": "Fee per trade",
+    "s2trades": "{changes} trades · HK${capital} starting capital",
+    "mGross": "Before fees",
+    "mFee": "Fees paid",
+    "mNet": "After fees",
+    "bGross": "Before fees",
+    "bFee": "Fees",
+    "bNet": "After fees",
+    "s3kick": "HOW WE TEACH ③ · DIVERSIFIED PATHS",
+    "s3title": "Three tracks, one ladder, your route",
+    "s3sub": "Pick your goal and the matching route lights up.",
+    "goals": [
+      "Trading in practice",
+      "Learn to code",
+      "Quant research",
+      "Just exploring"
+    ],
+    "tnTrading": "TRADING · Markets",
+    "tnCoding": "CODING · PYTHON",
+    "tnResearch": "RESEARCH · Quant",
+    "levels": [
+      "Know quant & markets",
+      "Python basics",
+      "Read & trade",
+      "Your first backtest",
+      "Factor mining",
+      "Papers & contests"
+    ],
+    "pathTrading": "Start at L0, reading the market, and work up to trading.",
+    "pathCoding": "Start at L1 with your first line of Python and build to your own backtest.",
+    "pathResearch": "Go straight to L4 and learn how to find and study a factor.",
+    "pathUndecided": "No problem. A 5-minute assessment finds your starting point.",
+    "s3saved": "Saved as your study path",
+    "s4kick": "THE CORE · HOW TO LEARN WITH QFS",
+    "s4title": "How to Learn{br}with QFS",
+    "s4sub": "Six modules form one loop. Click any node and watch the ink flow through the path. Every level you clear mines a rarer ore.",
+    "steps": [
+      {
+        "n": "Placement Assessment",
+        "s": "13 questions find your start",
+        "d": "Thirteen questions locate your knowledge base and starting point. The result only recommends a route; nothing is gated."
+      },
+      {
+        "n": "Study Path",
+        "s": "Choose a route by goal",
+        "d": "Choose a route by your goal: trading, coding or research. Change it any time."
+      },
+      {
+        "n": "Levels (L0–L5)",
+        "s": "Level by level, all open",
+        "d": "Learn knowledge modules level by level; every page stays open to browse. The order is a recommendation, not a lock. Each level you pass mines an ore of matching rarity."
+      },
+      {
+        "n": "Labs",
+        "s": "Interactive experiments on real data",
+        "d": "Run interactive experiments on real Hong Kong data: change one parameter and see the result at once."
+      },
+      {
+        "n": "Assignments",
+        "s": "Auto-graded + mistake notebook",
+        "d": "Marked automatically in the browser, to check and consolidate what you learned; mistakes go straight into the notebook."
+      },
+      {
+        "n": "Ore Vault · Learning Map",
+        "s": "Tracks progress live",
+        "d": "Every level you clear, auto-graded assignment you pass or lab challenge you complete mines one more ore specimen — the more core and demanding the topic, the rarer the ore — displayed live in your Ore Vault. Finish a level, return to L0–L5 and continue."
+      }
+    ],
+    "s4prev": "← Back",
+    "s4next": "Next →",
+    "s4step": "STEP",
+    "matrixBtn": "See the level × track matrix",
+    "matrixBack": "← Back to the 6-step map",
+    "s6none": "No route chosen yet",
+    "mL": "Level",
+    "mT": "Trading",
+    "mC": "Coding",
+    "mR": "Research",
+    "mUnit": "Numbers are unit counts · identical to the live curriculum",
+    "s5kick": "ABOUT US · ABOUT QFS",
+    "s5sealSmall": "SOCIETY",
+    "s5title": "Built by students, for students. Free.",
+    "s5p1": "The online learning platform of PolyU QFS (Quantitative Finance Society, founding).",
+    "s5p2": "Built by the research and trading desks together: we turn the pitfalls we hit into lessons, experiments and exercises you can pick up directly.",
+    "c1t": "01 · Online, at your pace",
+    "c1h": "Your time, your pace",
+    "c1d": "Run Python, explore interactive experiments and get instant marking, all in the browser.",
+    "c1b": [
+      "Python in the browser",
+      "Experiments on real HK data",
+      "Instant marking"
+    ],
+    "c2t": "02 · In person, with peers",
+    "c2h": "Stuck? Someone will walk you through",
+    "c2d": "Regular workshops, research / trading help groups and incubated projects.",
+    "c2b": [
+      "Regular workshops",
+      "Research / trading help groups",
+      "Project incubation"
+    ],
+    "aboutLink": "About & Team →",
+    "disclaimer": "For education and research only. All trading is simulated on historical data; nothing here is investment advice and no returns are promised.",
+    "stampHint": "Click the wax seal or the blank page to stamp · keeps the last 3",
+    "deskLabel": "Desk toys",
+    "deskHint": "Drag them, flick them, or just click →",
+    "sealAria": "Wax seal: click to stamp",
+    "coinAria": "Decision coin: click to flip",
+    "noteAria": "Handwritten note: drag to move, double-click to reset",
+    "receiptAria": "Trade receipt: click to flip",
+    "coinSay": [
+      "Build a baseline before a clever model",
+      "Deduct the fees, then read the Sharpe",
+      "Correlation is not causation",
+      "Never answer today’s question with tomorrow’s data",
+      "Only out of sample counts"
+    ],
+    "receiptBack": "The next open is the only price you can actually get.",
+    "stampTop": "VERIFIED",
+    "stampOrg": "PolyU QFS",
+    "stampSmall": "BY STUDENTS · FREE",
+    "s6kick": "GET STARTED",
+    "s6title": "Your first step",
+    "s6routeLabel": "YOUR ROUTE",
+    "s6exit1": "Take the placement assessment (about 5 min, recommended)",
+    "s6exit2": "Start from L0",
+    "s6exit3": "Go to my hub",
+    "s6foot": "Sign in with your PolyU email to sync progress across devices."
+  },
+  "story": {
+    "sndOn": "Sound: on",
+    "sndOff": "Sound: muted by default · click to enable",
+    "langAria": "Switch language"
+  },
+  "hub": {
+    "navHome": "Home",
+    "navLearn": "Learn",
+    "navLabs": "Labs",
+    "navAssignments": "Assignments",
+    "navMe": "Me",
+    "navAdmin": "Admin",
+    "burgerAria": "Menu",
+    "login": "Log in / Sign up",
+    "how": "How QFS works ↺",
+    "howShort": "How QFS works",
+    "aboutTeam": "About & Team",
+    "greetGuest": "Welcome to QFS",
+    "greetMember": "Hi, {name}",
+    "paths": {
+      "trading": "Trading in practice",
+      "coding": "Learn to code",
+      "research": "Quant research"
+    },
+    "contTitle": "Continue learning",
+    "contBtn": "Continue this unit →",
+    "contProgress": "{done} of {total} units done",
+    "contAllTitle": "Every auto-graded level is passed",
+    "contAllDesc": "The mine goes deeper: the replication and contest levels stay open whenever you want to return.",
+    "contAllBtn": "Browse every course →",
+    "guestTitle": "A 5-minute assessment finds your starting point",
+    "guestDesc": "Or start from L0 and get to know quant and the markets.",
+    "guestBtn": "Take the assessment →",
+    "guestBtn2": "Start from L0",
+    "miniTitle": "Ore Vault",
+    "goalGuest": "Your current goal appears here after the assessment.",
+    "goalMember": "Current goal: {gate}",
+    "goalAllDone": "All six ores are mined",
+    "vaultStatGuest": "0 / 6 ores · at −20m",
+    "vaultStatMember": "{done} / 6 mined · digging −{depth}m · {ore}",
+    "vaultDepth": "L{i} · −{depth}m",
+    "vaultDetail": "{ore} · {stars} {rarity} · {use}",
+    "vaultStateDone": "Mined",
+    "vaultStateNow": "Mining",
+    "vaultStateTodo": "Unmined",
+    "rarity": [
+      "Common",
+      "Uncommon",
+      "Uncommon",
+      "Rare",
+      "Epic",
+      "Mythic"
+    ],
+    "ores": [
+      {
+        "n": "Red Ochre Quartz",
+        "m": "The first ore you touch: reading candles and quotes"
+      },
+      {
+        "n": "Lapis Cluster",
+        "m": "Forging your own data-cleaning and mining tools"
+      },
+      {
+        "n": "Pyrite Cube",
+        "m": "“Fool’s gold” — training your eye against slippage and mirages on the tape"
+      },
+      {
+        "n": "Bornite Prism",
+        "m": "The real strategy that survives look-ahead bias and fees"
+      },
+      {
+        "n": "Malachite Geode",
+        "m": "A deep factor cut from the noise by IC / ICIR tests"
+      },
+      {
+        "n": "Imperial Amethyst",
+        "m": "Top-tier research crystal, tempered by out-of-sample tests and contests"
+      }
+    ],
+    "vaultFor": "for “{t}”",
+    "expand": "Expand all strata and gate requirements ▾",
+    "collapse": "Collapse the strata ▴",
+    "mapNote1": "The previous level is recommended first, but every lesson is open to browse.",
+    "gate": "Gate: {gate}",
+    "tagParallel": "Parallel track",
+    "units": "{n, plural, one {# unit} other {# units}}",
+    "shelf": [
+      {
+        "t": "Trading",
+        "d": "Read the market, learn to trade"
+      },
+      {
+        "t": "Coding in Python",
+        "d": "Write code in the browser"
+      },
+      {
+        "t": "Quant research",
+        "d": "From factor mining to paper replication"
+      },
+      {
+        "t": "Backtest lab",
+        "d": "Interactive experiments on real 0700.HK data"
+      },
+      {
+        "t": "Assignments",
+        "d": "{count} auto-graded tasks in the browser"
+      },
+      {
+        "t": "Mistake notebook",
+        "d": "Revisit mistakes and locate the concept"
+      }
+    ],
+    "badgeCoding": "{done}/{total}",
+    "badgeResearch": "{done}/{total}",
+    "featured": "★ Featured",
+    "lockAria": "Lock the {name} ambience",
+    "unlockAria": "Unlock the {name} ambience",
+    "lockedToast": "Locked the {name} ambience · click empty space to reset",
+    "unlockedToast": "Back to the default warm obsidian",
+    "assessTitle": "Placement assessment / Retake",
+    "assessDesc": "13 questions, about 5 minutes, to locate your starting point.",
+    "assessBtn": "Take or retake →",
+    "caveToggleOn": "🔦 UV Explore",
+    "caveToggleOff": "💡 Campfire Light",
+    "lanternOff": "💡 Campfire Light",
+    "lanternCount": "🔦 Marks {n} / 6",
+    "badge": "✦ Meteorite Seer",
+    "badgeToast": "All six dark-room marks found · the Meteorite Seer badge is yours",
+    "badgeAgain": "All six marks found again · the badge stays lit",
+    "oreMini": "Mini cluster",
+    "oreTap": [
+      "Red ochre quartz · Haematite was humanity’s first pigment. Reading a candle is your first mark on the wall.",
+      "Lapis cluster · Ultramarine ground from lapis once cost more than gold. Better tools dig deeper.",
+      "Malachite geode · A plain stone hides its crystals until cut open. A factor only counts once tested.",
+      "Bornite prism · Bornite is peach-pink when cut and turns iridescent with age. Strategies need time too.",
+      "Imperial amethyst · Amethyst ranked with sapphires until great mines were found. Rarity makes the legend.",
+      "Pyrite cube · Pyrite is called fool’s gold. Mirages on the tape take a trained eye.",
+      "Mini cluster · Crystals grow one way together, like a cohort getting a backtest to run."
+    ],
+    "secrets": [
+      {
+        "i": "⚡",
+        "t": "2012 Knight Capital",
+        "d": "One stale line of deployed code lost US$440 million in 45 minutes. After you write a strategy, check its engineering boundaries."
+      },
+      {
+        "i": "⛏️",
+        "t": "First rule of the vein",
+        "d": "Get the simplest buy-and-hold baseline running before any clever model."
+      },
+      {
+        "i": "📐",
+        "t": "Overfitting, in one line",
+        "d": "With enough parameters I can fit an elephant; one more and I can make its trunk wiggle. — John von Neumann"
+      },
+      {
+        "i": "🔬",
+        "t": "Out-of-sample cipher",
+        "d": "0700.HK: {is} in sample, {oos} out of sample. Always keep a slice of the future you have never looked at."
+      },
+      {
+        "i": "🎲",
+        "t": "Noise and signal",
+        "d": "Most five-day moves are random noise. Quant is not about calling every one; it is about standing on the positive-expectancy side."
+      },
+      {
+        "i": "🏛️",
+        "t": "PolyU QFS dark-room mark",
+        "d": "A quant mine built from scratch by PolyU students. Bring a strategy to a workshop and put it to the test."
+      }
+    ],
+    "tapeAria": "0700.HK tape",
+    "tapeTitle": "10-Second Tape Challenge",
+    "tapeTag": "0700.HK · Real prices",
+    "tapeDesc": "Twenty real trading days are on the chart. Call the next five: up or down?",
+    "tapeLong": "Long ↑",
+    "tapeShort": "Short ↓",
+    "tapeNext": "Next round ↻",
+    "tapeWin": "{p} · You called it!",
+    "tapeLose": "{p} · The market taught you a lesson",
+    "tapeFlat": "0.0% · Flat — nobody wins this one",
+    "tapeTimeout": "{p} · Time ran out — streak kept",
+    "tapeStreak": "Streak",
+    "tapeBest": "Best",
+    "tapeReady": "Hover the card to start the 10-second clock · keys L / S",
+    "tapeReadyTouch": "Make the call: up or down over the next five days?",
+    "tapeFoot": "Tape-reading is for the short run; a system is for the long run — full simulated trading and the leaderboard arrive with M2",
+    "tapeSource": "Real daily closes · {range} · {n} bars"
   }
 }
