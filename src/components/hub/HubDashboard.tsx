@@ -354,9 +354,19 @@ export default function HubDashboard({model}: {model: HubModel}) {
     lantern.current?.enter(!dark);
   }, [dark]);
 
-  // arriving from the intro: the page surfaces softly, once
+  // arriving from the intro: the body of the page and its footer surface softly, once
   useLayoutEffect(() => {
-    if (takeEnterHub()) root.current?.querySelector<HTMLElement>('#hub')?.classList.add('reveal');
+    if (!takeEnterHub()) return;
+    root.current?.querySelectorAll<HTMLElement>('.hmain, .hfooter').forEach((part) => {
+      const done = (e: AnimationEvent) => {
+        // only the end of the part's own animation, not of something animating inside it
+        if (e.target !== part) return;
+        part.classList.remove('hub-enter');
+        part.removeEventListener('animationend', done);
+      };
+      part.classList.add('hub-enter');
+      part.addEventListener('animationend', done);
+    });
   }, []);
 
   // the marks and the ores move when the page changes shape
