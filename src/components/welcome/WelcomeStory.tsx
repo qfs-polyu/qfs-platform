@@ -1,6 +1,6 @@
 'use client';
 
-import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent} from 'react';
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties} from 'react';
 import {useLocale, useTranslations} from 'next-intl';
 import {usePathname, useRouter} from '@/i18n/navigation';
 import {createWheelGestures} from '@/components/demo/gestures';
@@ -98,6 +98,11 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
   const targetRef = useRef(0);
   const leavingRef = useRef<number[]>([]);
   const hookRef = useRef<'yes' | 'no' | null>(null);
+  // what the coin says is read when it is clicked, so a change of language does not rebuild the scene
+  const coinSayRef = useRef(coinSay);
+  useEffect(() => {
+    coinSayRef.current = coinSay;
+  }, [coinSay]);
   const caveLitRef = useRef(false);
   const pathRef = useRef<StudyPath | null>(null);
   const timers = useRef<number[]>([]);
@@ -228,7 +233,7 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
   };
 
   /* ---------- scene 05: the journal ---------- */
-  const stampAt = () => {
+  const stampAt = useCallback(() => {
     if (!mqReduce().matches) {
       setPressing(false);
       requestAnimationFrame(() => setPressing(true));
@@ -244,7 +249,7 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
     setStamps((old) => [...old, next].slice(-3));
     window.clearTimeout(pressTimer.current);
     pressTimer.current = window.setTimeout(() => setPressing(false), 600);
-  };
+  }, []);
 
   const showToast = (text: string) => {
     setToast(text);
@@ -301,23 +306,22 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
     if (n === 6) markIntroDone();
   }, []);
 
-  /** Marks the intro as seen and leaves it for a real page, through the water-colour transition. */
-  const leaveTo = (href: Exit, skipped: boolean, e?: ReactMouseEvent) => {
+  /** Marks the intro as seen and leaves it for a real page. */
+  const leaveTo = (href: Exit, skipped: boolean) => {
     if (routeLeft.current) return;
     routeLeft.current = true;
     markIntroDone({skipped, studyPath: pathRef.current ?? undefined});
-    if (mqReduce().matches || !mqDesk().matches) {
-      router.push(href);
-      return;
-    }
-    ripple.current?.start(originOf(e), href === '/' ? PAL.hub : PAL[0], 1);
-    later(() => router.push(href), 240);
+    router.push(href);
   };
 
   /* ---------- everything that runs for as long as the intro is mounted ---------- */
   useEffect(() => {
     const el = root.current;
     if (!el) return;
+    // the three doors out of the intro are already loading
+    router.prefetch('/');
+    router.prefetch('/assessment');
+    router.prefetch('/learn/trading/basics');
     const sound = sfx();
     const unsubscribe = sound.subscribe(setSfxOn);
     setSfxOn(sound.on);
@@ -336,7 +340,8 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
         window.clearTimeout(sayTimer.current);
         setToySay('…');
         sayTimer.current = window.setTimeout(() => {
-          setToySay(coinSay.length ? `“${coinSay[Math.floor(Math.random() * coinSay.length)]}”` : '');
+          const say = coinSayRef.current;
+          setToySay(say.length ? `“${say[Math.floor(Math.random() * say.length)]}”` : '');
         }, mqReduce().matches ? 0 : 900);
       },
       onFlip() {
@@ -447,6 +452,14 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
     layoutChart();
     requestAnimationFrame(layoutChart);
 
+    // scene 05: a click anywhere on the open page, the stamp tray included, stamps the page
+    const page = el.querySelector<HTMLElement>('#pageLeft');
+    const onStamp = (e: MouseEvent) => {
+      if ((e.target as Element).closest('button, a')) return;
+      stampAt();
+    };
+    page?.addEventListener('click', onStamp);
+
     return () => {
       unsubscribe();
       deskMq.removeEventListener('change', onDeskChange);
@@ -455,6 +468,7 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
       el.removeEventListener('wheel', onWheel);
       caveStage?.removeEventListener('pointermove', onPointer);
       el.removeEventListener('click', onClick);
+      page?.removeEventListener('click', onStamp);
       io.disconnect();
       ro?.disconnect();
       ro2?.disconnect();
@@ -464,8 +478,9 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
       cancelAnimationFrame(hookRaf.current);
       rip.stop();
       cv.leave();
+      desk.dispose();
     };
-  }, [data, coinSay, goTo, layoutChart, paintCurve]);
+  }, [data, goTo, layoutChart, paintCurve, router, stampAt]);
 
   /* ---------- reactions to what is on screen ---------- */
   // the cave's veil is drawn only while the cave is on screen
@@ -500,7 +515,19 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
     cave.current?.burst(i, oreColor(qcards[i].c));
     const next = [...caveFound, i];
     setCaveFound(next);
-    if (next.length === CAVE_POS.length) cave.current?.lamp.ring(...cave.current.lamp.lamp());
+    if (next.length === CAVE_POS.length) {
+      cave.current?.lamp.ring(...cave.current.lamp.lamp());
+      // the last of the four ores is enough to light the cave by itself, unless the lamp is already on
+      timers.current.push(
+        window.setTimeout(() => {
+          if (caveLitRef.current) return;
+          caveLitRef.current = true;
+          setCaveLit(true);
+          if (shownRef.current === 1) setPal(PAL.caveLit);
+          sfx().switchClick(true);
+        }, 650)
+      );
+    }
   };
 
   const toggleCaveLight = () => {
@@ -1061,19 +1088,19 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
                 <span className="rl mono">{t('s6routeLabel')}</span>
                 <span className="rt">
                   <i style={{'--rc': path && path !== 'undecided' ? TRACK_COLOR[path].a : 'var(--accent)'} as CSSProperties} />
-                  {path && path !== 'undecided' ? pathName(path) : t('s6none')}
+                  {path ? (goals[PATHS.indexOf(path)] ?? pathName(path)) : t('s6none')}
                 </span>
                 <span className="rd">{path && path !== 'undecided' ? pathName(path) : t('pathUndecided')}</span>
               </div>
             </div>
             <div className="exits st d2">
-              <button type="button" className="btn" data-exit="/assessment" onClick={(e) => leaveTo('/assessment', false, e)}>
+              <button type="button" className="btn" data-exit="/" onClick={() => leaveTo('/', false)}>
                 {t('s6exit1')}
               </button>
-              <button type="button" className="btn btn-warm" data-exit="/learn/trading/basics" onClick={(e) => leaveTo('/learn/trading/basics', false, e)}>
+              <button type="button" className="btn btn-warm" data-exit="/assessment" onClick={() => leaveTo('/assessment', false)}>
                 {t('s6exit2')}
               </button>
-              <button type="button" className="btn btn-glass" data-exit="/" onClick={(e) => leaveTo('/', false, e)}>
+              <button type="button" className="btn btn-glass" data-exit="/learn/trading/basics" onClick={() => leaveTo('/learn/trading/basics', false)}>
                 {t('s6exit3')}
               </button>
               <p className="tiny">{t('s6foot')}</p>
@@ -1099,7 +1126,7 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
           <span>/</span>
           <b className={locale === 'en' ? 'on' : ''}>EN</b>
         </button>
-        <button type="button" className="pill" id="skip" onClick={(e) => leaveTo('/', true, e)}>
+        <button type="button" className="pill" id="skip" onClick={() => leaveTo('/', true)}>
           {t('skip')}
         </button>
       </header>
@@ -1120,7 +1147,7 @@ export default function WelcomeStory({data, matrix, levelTopics}: {data: Welcome
       <svg id="rippleOverlay" aria-hidden="true">
         <defs>
           <filter id="qfs-watercolor-edge" filterUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
-            <feTurbulence id="ripTurb" type="fractalNoise" baseFrequency="0.012 0.015" numOctaves="3" seed="7" result="noise" />
+            <feTurbulence id="ripTurb" type="fractalNoise" baseFrequency="0.012 0.015" numOctaves="1" seed="7" result="noise" />
             <feDisplacementMap id="ripDisp" in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G" />
           </filter>
           <radialGradient id="ripFloodGrad" cx="50%" cy="50%" r="50%">

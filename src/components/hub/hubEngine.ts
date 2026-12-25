@@ -6,6 +6,7 @@
  */
 import {makeLantern, type Lantern} from '@/lib/lantern';
 import {hubVein} from '@/lib/veins';
+import {paintBody} from '../welcome/storyEngine';
 
 export type TapeOutcome = {k: number; p: number; win: boolean | null; timeout: boolean};
 export type TapeState = {started: boolean; done: boolean; waiting: 'start' | 'next' | null; streak: number; best: number; outcome: TapeOutcome | null};
@@ -15,12 +16,16 @@ export function wallVeins(tape: number[]) {
   return [hubVein(tape.slice(0, 72), -20, 1020, 318, 150, 14), hubVein(tape.slice(88, 160), -20, 1020, 120, 392, 14)];
 }
 
-/** Sets the ground colour, the distant wash and the colour of the vein for one section of the hub. */
-export function applyAmbient(root: HTMLElement, key: string, ambients: Record<string, {bg: string; wash: string; vein: string}>) {
+export type Ambient = {bg: string; wash: string; vein: string};
+
+/** Sets the ground colour, the distant wash and the colour of the vein for one section of the hub, on the page and on the body behind it. */
+export function applyAmbient(root: HTMLElement, key: string, ambients: Record<string, Ambient>) {
   const a = ambients[key] ?? ambients.default;
   root.style.setProperty('--hub-bg-active', a.bg);
   root.style.setProperty('--wash', a.wash);
   root.style.setProperty('--hub-vein', a.vein);
+  root.style.setProperty('--orb-accent', a.vein);
+  paintBody(a.bg);
 }
 
 /** A tap on an ore: a short knock and a puff of dust in its colour. */
@@ -38,7 +43,7 @@ export function knockOre(el: HTMLElement, color: string) {
   window.setTimeout(() => el.querySelectorAll('.dust').forEach((d) => d.remove()), 1200);
 }
 
-/** Positions the popover above or below the button that opened it. */
+/** Positions the popover above or below the button that opened it, and points its arrow back at that button. */
 export function placePopover(pop: HTMLElement, anchor: HTMLElement, drop: string) {
   const a = anchor.getBoundingClientRect();
   const up = drop === 'up';
@@ -52,21 +57,28 @@ export function placePopover(pop: HTMLElement, anchor: HTMLElement, drop: string
   if (top + h > window.innerHeight - 10) top = Math.max(10, a.top - h - 10);
   pop.style.left = `${left.toFixed(0)}px`;
   pop.style.top = `${top.toFixed(0)}px`;
+  // the arrow sits on the edge the note was really placed on
+  const above = top + h / 2 < a.top + a.height / 2;
+  pop.classList.toggle('below', !above);
+  pop.style.setProperty('--ax', `${(a.left + a.width / 2 - left).toFixed(0)}px`);
   pop.dataset.drop = drop;
 }
 
-/** The ten-second tape challenge: read the chart so far, then call the next move. */
+/** The ten-second tape challenge: each round draws a different stretch of 25 trading days — 20 to read and 5 to call. */
 export function createTape(root: HTMLElement, tape: number[], onChange: (state: TapeState) => void) {
   const svg = root.querySelector<SVGSVGElement>('#tapeSvg');
   if (!svg) throw new Error('the tape chart is missing');
-  const DIV = 100;
+  const WIN = 25, KNOWN = 20;
   const W = 320, H = 112, TOP = 6, BOT = 106;
-  const known = tape.slice(0, DIV), future = tape.slice(DIV);
-  const lo = Math.min(...tape), hi = Math.max(...tape), span = Math.max(1e-9, hi - lo);
+  const last = Math.max(0, tape.length - WIN);
+  /** where the current stretch of days begins in the tape; −1 before the first round */
+  let at = -1;
+  let win: number[] = [];
+  let lo = 0;
+  let span = 1;
   const X = (i: number, total: number, from: number, to: number) => from + (i / (total - 1)) * (to - from);
   const Y = (v: number) => BOT - ((v - lo) / span) * (BOT - TOP);
   const path = (pts: number[], from: number, to: number) => pts.map((v, i) => `${i ? 'L' : 'M'}${X(i, pts.length, from, to).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ');
-  const anchorY = Y(tape[DIV - 1]);
   let state: TapeState = {started: false, done: false, waiting: null, streak: 0, best: 0, outcome: null};
   let raf = 0;
   let t0 = 0;
@@ -74,6 +86,19 @@ export function createTape(root: HTMLElement, tape: number[], onChange: (state: 
 
   const emit = () => onChange(state);
 
+  /** Deals a stretch of 25 days that is never the one just played. */
+  const deal = () => {
+    let next = 0;
+    if (last > 0) while (next === at) next = Math.floor(Math.random() * (last + 1));
+    at = next;
+    win = tape.slice(at, at + WIN);
+    lo = Math.min(...win);
+    span = Math.max(1e-9, Math.max(...win) - lo);
+  };
+  // the first stretch is dealt at once, so the chart is never empty
+  deal();
+
+  /** Draws the round being played: the days already read, and the five to come, hidden under the fog. */
   const layout = () => {
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     const grid = root.querySelector('#tapeGrid');
@@ -83,17 +108,23 @@ export function createTape(root: HTMLElement, tape: number[], onChange: (state: 
       for (let i = 0; i <= 8; i++) out += `<line y1="${TOP}" y2="${BOT}" x1="${(i * W / 8).toFixed(1)}" x2="${(i * W / 8).toFixed(1)}"/>`;
       grid.innerHTML = out;
     }
-    root.querySelector('#tapeKnown')?.setAttribute('d', path(known, 0, W / 2));
-    root.querySelector('#tapeFuture')?.setAttribute('d', path(future, W / 2, W));
+    root.querySelector('#tapeKnown')?.setAttribute('d', path(win.slice(0, KNOWN), 0, W / 2));
+    // the five hidden days are drawn in one piece with the last known day, so the line is continuous when it appears
+    const future = root.querySelector<SVGPathElement>('#tapeFuture');
+    if (future) {
+      future.setAttribute('d', path(win.slice(KNOWN - 1), W / 2, W));
+      future.style.strokeDasharray = String(future.getTotalLength());
+      future.style.strokeDashoffset = state.done ? '0' : String(future.getTotalLength());
+    }
     const div = root.querySelector('#tapeDiv');
     div?.setAttribute('x1', String(W / 2));
     div?.setAttribute('x2', String(W / 2));
     const a = root.querySelector('#tapeAnchor');
     a?.setAttribute('cx', String(W / 2));
-    a?.setAttribute('cy', anchorY.toFixed(1));
+    a?.setAttribute('cy', Y(win[KNOWN - 1]).toFixed(1));
     const e = root.querySelector('#tapeEnd');
     e?.setAttribute('cx', String(W));
-    e?.setAttribute('cy', Y(tape[tape.length - 1]).toFixed(1));
+    e?.setAttribute('cy', Y(win[WIN - 1]).toFixed(1));
     const fog = root.querySelector('#tapeFog');
     if (fog && !fog.childElementCount) {
       const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
@@ -111,11 +142,13 @@ export function createTape(root: HTMLElement, tape: number[], onChange: (state: 
     raf = 0;
   };
 
-  /** Starts the clock: ten seconds to call the next move. */
+  /** Starts a round: the fog closes and the clock gives ten seconds to call the next move. Every round after the first deals new days. */
   const start = () => {
     if (state.started && state.waiting === null) return;
-    layout();
+    if (state.started) deal();
     state = {...state, started: true, done: false, waiting: null, outcome: null};
+    root.querySelector('#tapeFuture')?.removeAttribute('stroke');
+    layout();
     emit();
     const card = root.querySelector('#tapeCard');
     card?.classList.remove('revealed', 'win', 'lose');
@@ -140,20 +173,39 @@ export function createTape(root: HTMLElement, tape: number[], onChange: (state: 
     const card = root.querySelector('#tapeCard');
     card?.classList.add('revealed');
     if (outcome.win !== null) card?.classList.add(outcome.win ? 'win' : 'lose');
+    // the fog lifts and the five days are drawn in the colour of the move they made
+    const future = root.querySelector<SVGPathElement>('#tapeFuture');
+    if (future) {
+      future.setAttribute('stroke', outcome.win === true ? '#3D947A' : outcome.win === false ? '#B65840' : '#CFA65B');
+      future.style.strokeDashoffset = '0';
+    }
     emit();
   };
+
+  /** Coming near the card, or reaching it by keyboard, is enough to start a round. */
+  const auto = () => {
+    if (!state.started || state.done) start();
+  };
+  const card = root.querySelector<HTMLElement>('#tapeCard');
+  card?.addEventListener('pointerenter', auto);
+  card?.addEventListener('focusin', auto);
 
   return {
     layout,
     start,
-    /** Calls the next move: long when `dir` is 1, short when it is −1. */
+    /** Calls the next move: long when `dir` is 1, short when it is −1. One press is one answer: a round that is not running yet is dealt first. */
     call(dir: 1 | -1) {
+      if (!state.started || state.done) start();
       if (!state.started || state.done) return;
-      const p = (tape[tape.length - 1] - tape[DIV - 1]) / tape[DIV - 1];
+      const p = (win[WIN - 1] - win[KNOWN - 1]) / win[KNOWN - 1];
       const flat = Math.abs(p) < 0.0005;
       finish({k: dir, p, win: flat ? null : dir * p > 0, timeout: false});
     },
-    dispose: stopTimer
+    dispose() {
+      stopTimer();
+      card?.removeEventListener('pointerenter', auto);
+      card?.removeEventListener('focusin', auto);
+    }
   };
 }
 

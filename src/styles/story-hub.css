@@ -376,7 +376,7 @@
 .qfs .vgem { display: grid; place-items: center; height: 54px; }
 .qfs .vgem svg { width: 48px; height: 48px; overflow: visible; transition: filter 600ms ease; }
 .qfs .vdepth { font-size: 10.5px; letter-spacing: 0.02em; color: var(--ink-muted); white-space: nowrap; }
-.qfs .vname { font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.qfs .vname { font-size: 11px; font-weight: 600; line-height: 1.25; color: var(--ink); white-space: normal; text-wrap: balance; min-height: 2.5em; display: grid; align-content: center; }
 .qfs .vr { font-size: 9px; letter-spacing: 0.14em; color: var(--c); line-height: 1; }
 .qfs .vr i { font-style: normal; opacity: 0.22; }
 .qfs .vcheck { position: absolute; right: 6px; top: 6px; display: none; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: #2E9E7A; color: #FFFDF9; font-size: 9px; font-weight: 700; line-height: 1; }
@@ -640,7 +640,7 @@
 .qfs .seal:hover { transform: rotate(-6deg) scale(1.04); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 10%, transparent); }
 .qfs .seal.stamping { animation: seal-press 560ms cubic-bezier(0.3, 0.8, 0.3, 1); }
 @keyframes seal-press { 0% { transform: scale(1); } 38% { transform: scale(0.92); } 72% { transform: scale(1.04); } 100% { transform: scale(1); } }
-.qfs .stamptray { position: relative; height: 96px; margin-top: 18px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--accent) 34%, transparent); overflow: hidden; }
+.qfs .stamptray { position: relative; height: 96px; margin-top: 18px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--accent) 34%, transparent); overflow: hidden; cursor: pointer; }
 .qfs .stamptray .tray-hint { position: absolute; left: 14px; top: 12px; font-size: 11px; letter-spacing: 0.1em; color: var(--ink-faint); text-transform: uppercase; transition: opacity 260ms ease; }
 .qfs .stamptray.used .tray-hint { opacity: 0; }
 .qfs .stamp { position: absolute; width: 76px; height: 76px; border-radius: 50%; border: 2px solid #C04A2B; color: #C04A2B; display: grid; place-content: center; gap: 1px; text-align: center; transform: rotate(var(--rot)); mix-blend-mode: multiply; opacity: 0.86; pointer-events: none; animation: stamp-in 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
@@ -754,9 +754,11 @@
   --wash: rgba(207, 166, 91, 0.16); --orb-accent: var(--hub-vein); --orb-ratio: 7%;
   background-color: var(--hub-bg-active); transition: background-color 750ms var(--hub-ease), color 1100ms var(--ease);
 }
-.qfs[data-hub] .wash-orb { transition: background-color 750ms var(--hub-ease); }
-/* 模式 B · 紫外勘探：在当前主底色上叠 22% 极深蓝黑；常规正文微降饱和度退隐（突出光源对比） */
-.qfs[data-hub][data-lantern="on"] { background-color: color-mix(in srgb, var(--hub-bg-active) 78%, #07080C); }
+.qfs[data-hub] { --orb-ratio: 16%; } /* 水彩光晕：常态清晰可辨，锁定版块时更亮 */
+.qfs[data-hub] .wash-orb { opacity: 0.56; transition: background-color 750ms var(--hub-ease), opacity 750ms var(--hub-ease); }
+.qfs[data-hub][data-gem] .wash-orb { opacity: 0.80; }
+/* 模式 B · 紫外勘探：在当前主底色上叠 16% 极深蓝黑，保留各版块的色相；常规正文微降饱和度退隐（突出光源对比） */
+.qfs[data-hub][data-lantern="on"] { background-color: color-mix(in srgb, var(--hub-bg-active) 84%, #07080C); }
 .qfs[data-hub] .hmain, .qfs[data-hub] .hfooter { transition: filter 700ms var(--ease); }
 .qfs[data-hub][data-lantern="on"] .hmain, .qfs[data-hub][data-lantern="on"] .hfooter { filter: saturate(0.66); }
 /* §9.2-B-1 拉丝黑曜石卡面 */
@@ -795,8 +797,8 @@
 .qfs[data-lantern="on"] #hubStrata .near { opacity: 0.72; }
 /* 2. 0700.HK 石英矿脉：颜色与不透明度随 HUB_AMBIENT 联动（默认暗金 0.09 → 版块氛围 0.22 → 紫外光束激发 0.45） */
 .qfs #hubVeins { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.qfs #hubVeins path { fill: none; stroke: var(--hub-vein, #D8B874); stroke-width: 1.2; opacity: 0.09; transition: opacity 750ms var(--hub-ease), stroke 750ms var(--hub-ease); }
-.qfs[data-hub][data-gem] #hubVeins path { opacity: 0.22; }
+.qfs #hubVeins path { fill: none; stroke: var(--hub-vein, #D8B874); stroke-width: 1.2; opacity: 0.30; transition: opacity 750ms var(--hub-ease), stroke 750ms var(--hub-ease); }
+.qfs[data-hub][data-gem] #hubVeins path { opacity: 0.44; }
 .qfs[data-hub][data-lantern="on"] #hubVeins path { stroke: #8FE6D0; opacity: calc(0.1 + var(--glow, 0) * 0.35); transition: none; }
 /* 3. 7 枚嵌入式原生发光矿石：周期各异的柔和宝石呼吸；靠近放大折射高光；紫外光束下荧光激发 */
 .qfs .hub-ore { position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); padding: 0; border: 0; background: none; overflow: visible; pointer-events: auto; cursor: pointer; transform: translate(-50%, -50%) rotate(var(--rot)); transition: transform 260ms var(--ease); animation: ore-breath var(--dur, 5.5s) ease-in-out var(--dl, 0s) infinite; }
@@ -850,3 +852,11 @@
 .qfs .stage-enter { opacity: 0; }
 .qfs .pbar i { width: var(--pct, 0%); transition: width 700ms var(--ease); }
 .qfs .vprog { color: var(--c); }
+/* Hub · 昵称：问候语旁的设置胶囊、低调的 ✎ 与原地编辑 */
+.qfs .pill.nick-set { border-color: rgba(207, 166, 91, 0.42); color: var(--gold-hi); background: rgba(207, 166, 91, 0.10); }
+.qfs .pill.nick-edit { padding: 2px 9px; font-size: 14px; line-height: 1.2; opacity: 0.72; }
+.qfs .pill.nick-edit:hover { opacity: 1; }
+.qfs .nick-box { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.qfs .nick-input { width: 200px; height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(207, 166, 91, 0.42); background: rgba(14, 13, 12, 0.92); color: var(--hub-ink); font: 500 14px var(--font-sans); outline: none; }
+.qfs .nick-input:focus { border-color: rgba(242, 226, 186, 0.7); box-shadow: 0 0 0 3px rgba(207, 166, 91, 0.14); }
+.qfs .nick-err { color: #E07D62; font: 400 12px/1.4 var(--font-sans); }

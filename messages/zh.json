@@ -221,7 +221,11 @@
     "signedInAs": "当前登录",
     "notSignedIn": "尚未登录",
     "currentHint": "建议从这里开始",
-    "gateLabel": "通关标志："
+    "gateLabel": "通关标志：",
+    "nicknameTitle": "昵称",
+    "nicknameDesc": "1–24 个字符，保存在你的账号里，用于问候语和头像。",
+    "nicknameNone": "还没有昵称",
+    "nicknameSet": "设置昵称"
   },
   "assessment": {
     "title": "入门测评",
@@ -819,9 +823,9 @@
     "s6kick": "出发",
     "s6title": "你的第一步",
     "s6routeLabel": "你的路线",
-    "s6exit1": "开始定级测评（约 5 分钟，推荐）",
-    "s6exit2": "直接从 L0 开始",
-    "s6exit3": "进入我的学习台（Hub）",
+    "s6exit1": "进入学习台首页（推荐）",
+    "s6exit2": "先做 5 分钟定级测评",
+    "s6exit3": "直达 L0 第一课：市场基础",
     "s6foot": "用 PolyU 邮箱登录即可跨设备同步进度。"
   },
   "story": {
@@ -1011,6 +1015,17 @@
     "tapeReady": "把鼠标移到卡片上，开始 10 秒计时 · 快捷键 L / S",
     "tapeReadyTouch": "直接点选：接下来是涨还是跌？",
     "tapeFoot": "短线看盘感，长期靠系统 — 完整模拟交易与排行榜将于 M2 上线",
-    "tapeSource": "真实日线收盘价 · {range} · {n} 根"
+    "tapeSource": "真实日线收盘价 · {range} · {n} 根",
+    "explorer": "探索者",
+    "setNickname": "设置昵称",
+    "editNickname": "编辑昵称"
+  },
+  "profile": {
+    "label": "昵称",
+    "ph": "1–24 个字符",
+    "save": "保存",
+    "cancel": "取消",
+    "invalid": "请输入 1–{max} 个字符",
+    "failed": "没有保存上，请再试一次"
   }
 }

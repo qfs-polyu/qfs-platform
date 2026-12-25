@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode} from 'react';
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode} from 'react';
 import {useLocale, useTranslations} from 'next-intl';
 import {Link, usePathname, useRouter} from '@/i18n/navigation';
 import OreSpecimen, {ORES} from '@/components/minerals/OreSpecimen';
@@ -10,10 +10,12 @@ import {isAdmin} from '@/lib/session';
 import {readHubPrefs, readStudyPath, saveHubPrefs} from '@/lib/onboarding';
 import {sfx} from '@/lib/sfx';
 import {formatPercent} from '@/lib/story-format';
+import {useNickname} from '@/lib/profile';
 import type {HubLevel} from '@/lib/welcome-data';
-import {bindTilt, paintBody} from '../welcome/storyEngine';
+import {bindTilt} from '../welcome/storyEngine';
 import {applyAmbient, createHubLantern, createTape, knockOre, placePopover, wallVeins, type TapeState} from './hubEngine';
 import {HUB_AMBIENT, HUB_ORES, SHELF_KEYS, STRATA} from '../story/palette';
+import NicknameEdit from '../profile/NicknameEdit';
 import OreVault, {type OreState} from './OreVault';
 import SecretMark, {type Secret} from './SecretMark';
 import Shelf from './Shelf';
@@ -54,13 +56,13 @@ export default function HubDashboard({model}: {model: HubModel}) {
   const root = useRef<HTMLDivElement>(null);
   const {session} = useSession();
   const {state, signedIn, progress} = useLearningProgress();
+  const nick = useNickname(session?.user ?? null);
 
   const [dark, setDark] = useState(false);
   const [sfxOn, setSfxOn] = useState(false);
   const [secrets, setSecrets] = useState<number[]>([]);
   const [openSecret, setOpenSecret] = useState<number | null>(null);
   const [selected, setSelected] = useState<Section | null>(null);
-  const [hovered, setHovered] = useState<Section | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
   const [vaultSel, setVaultSel] = useState<number | null>(null);
   const [hint, setHint] = useState('');
@@ -82,13 +84,17 @@ export default function HubDashboard({model}: {model: HubModel}) {
 
   const secretList = t.raw('secrets') as Secret[];
   const oreTaps = t.raw('oreTap') as string[];
+  // read when an ore is knocked, so a change of language does not rebuild the page
+  const oreTapsRef = useRef(oreTaps);
+  useEffect(() => {
+    oreTapsRef.current = oreTaps;
+  }, [oreTaps]);
   const shelfNames = (t.raw('shelf') as {t: string}[]).map((c) => c.t);
   const veins = useMemo(() => wallVeins(model.tape), [model.tape]);
 
   /* ---------- the learner's own progress ---------- */
   const member = state === 'ready' && signedIn;
   const email = session?.user?.email ?? '';
-  const displayName: string = (session?.user?.user_metadata?.name as string | undefined) ?? email.split('@')[0];
   const studyPath = readStudyPath();
   const studyLabel = studyPath && studyPath !== 'undecided' ? t(`paths.${studyPath}`) : '';
 
@@ -126,7 +132,7 @@ export default function HubDashboard({model}: {model: HubModel}) {
     research: firstHref('research'),
     labs: '/learn/lab',
     assign: '/assignments',
-    assess: '/assessment'
+    assess: '/me'
   };
   const sectionBadge: Partial<Record<Section, string>> = member
     ? {
@@ -146,14 +152,22 @@ export default function HubDashboard({model}: {model: HubModel}) {
     sfx().switchClick(mode === 'dark');
   };
 
-  /** Long or short: the first press starts the clock, the second makes the call. */
+  /** The ground takes the colour of a section: the one being pointed at, else the one locked with its diamond. */
+  const setAmbient = useCallback((key: Section | null) => {
+    const el = root.current;
+    if (!el) return;
+    applyAmbient(el, key ?? 'default', HUB_AMBIENT);
+    if (key) el.dataset.gem = key;
+    else delete el.dataset.gem;
+  }, []);
+
+  /** Long or short: one press is one answer. A round that is not running yet is dealt first. */
   const tapeCall = (dir: 1 | -1) => {
     const tp = tapeEngine.current;
     if (!tp) return;
-    if (!tapeRef.current.started || tapeRef.current.done) {
-      tp.start();
-      sfx().switchClick(true);
-    } else tp.call(dir);
+    const fresh = !tapeRef.current.started || tapeRef.current.done;
+    tp.call(dir);
+    if (fresh) sfx().switchClick(true);
   };
   useEffect(() => {
     callTape.current = tapeCall;
@@ -162,6 +176,7 @@ export default function HubDashboard({model}: {model: HubModel}) {
   const toggleSection = (key: Section) => {
     const next = selected === key ? null : key;
     setSelected(next);
+    setAmbient(next);
     sfx().pluck(SHELF_KEYS.indexOf(key));
     if (next) showToast(t('lockedToast', {name: shelfNames[SHELF_KEYS.indexOf(key)] ?? ''}));
   };
@@ -191,7 +206,8 @@ export default function HubDashboard({model}: {model: HubModel}) {
     const el = root.current;
     if (!el) return;
     const pending = timers.current;
-    paintBody('#121110');
+    // the intro is one click away at the top of the page
+    router.prefetch('/welcome');
     const sound = sfx();
     const unsubscribe = sound.subscribe(setSfxOn);
     setSfxOn(sound.on);
@@ -200,7 +216,7 @@ export default function HubDashboard({model}: {model: HubModel}) {
     setSecrets(prefs.secrets);
     bestRef.current = prefs.tapeBest;
     setBest(prefs.tapeBest);
-    applyAmbient(el, 'default', HUB_AMBIENT);
+    setAmbient(null);
 
     const lt = createHubLantern(el);
     lantern.current = lt;
@@ -239,7 +255,10 @@ export default function HubDashboard({model}: {model: HubModel}) {
         // in order: close a note, leave the ultraviolet spectrum, release a locked section
         if (openRef.current !== null) setOpenSecret(null);
         else if (darkRef.current) setSpectrum('campfire');
-        else if (selRef.current) setSelected(null);
+        else if (selRef.current) {
+          setSelected(null);
+          setAmbient(null);
+        }
         return;
       }
       const k = e.key.toLowerCase();
@@ -251,7 +270,10 @@ export default function HubDashboard({model}: {model: HubModel}) {
     const onOutside = (e: MouseEvent) => {
       const target = e.target as Element;
       if (openRef.current !== null && !target.closest('#uvPopover, .uv-secret')) setOpenSecret(null);
-      if (selRef.current && !target.closest('.shelf-card, .sel-mark')) setSelected(null);
+      if (selRef.current && !target.closest('.shelf-card, .sel-mark')) {
+        setSelected(null);
+        setAmbient(null);
+      }
     };
     el.addEventListener('click', onOutside);
 
@@ -263,7 +285,7 @@ export default function HubDashboard({model}: {model: HubModel}) {
       knockOre(node, node.style.getPropertyValue('--c') || ORES[0].g);
       const [x, y] = lt.lamp.lamp();
       lt.lamp.burst(x, y, ORES[HUB_ORES[i]?.ore ?? 0].g);
-      setHint(oreTaps[i] ?? '');
+      setHint(oreTapsRef.current[i] ?? '');
       window.clearTimeout(hintTimer.current);
       hintTimer.current = window.setTimeout(() => setHint(''), 4200);
     };
@@ -284,7 +306,7 @@ export default function HubDashboard({model}: {model: HubModel}) {
       lantern.current = null;
       tapeEngine.current = null;
     };
-  }, [model, oreTaps]);
+  }, [model, router, setAmbient]);
 
   // values the listeners above need, kept current without re-binding them
   useEffect(() => {
@@ -298,11 +320,6 @@ export default function HubDashboard({model}: {model: HubModel}) {
   useEffect(() => {
     lantern.current?.enter(!dark);
   }, [dark]);
-
-  // the ground colour follows the section being looked at
-  useLayoutEffect(() => {
-    if (root.current) applyAmbient(root.current, selected ?? hovered ?? 'default', HUB_AMBIENT);
-  }, [selected, hovered]);
 
   // the marks and the ores move when the page changes shape
   useLayoutEffect(() => {
@@ -321,9 +338,13 @@ export default function HubDashboard({model}: {model: HubModel}) {
       lang={locale}
       data-hub=""
       data-lantern={dark ? 'on' : undefined}
-      data-gem={selected ?? hovered ?? undefined}
       style={vars({'--bg': '#121110'})}
     >
+      <div id="ambient" aria-hidden="true">
+        <i className="wash-orb o1" />
+        <i className="wash-orb o2" />
+        <i className="wash-orb o3" />
+      </div>
       <div id="hubCaveLayer" aria-hidden="true">
         <svg id="hubStrata" viewBox="0 0 1000 500" preserveAspectRatio="none">
           {STRATA.map((d, i) => (
@@ -394,7 +415,7 @@ export default function HubDashboard({model}: {model: HubModel}) {
               </button>
               {member ? (
                 <Link href="/me" className="avatar" id="avatar" title={email}>
-                  {(displayName || 'Q').charAt(0).toUpperCase()}
+                  {(nick.name || 'Q').charAt(0).toUpperCase()}
                 </Link>
               ) : (
                 <Link href="/auth" className="pill" id="loginBtn">
@@ -412,7 +433,30 @@ export default function HubDashboard({model}: {model: HubModel}) {
         <div className="hmain">
           <div className="hrow">
             <h1 className="greet">
-              <span id="greet">{member && displayName ? t('greetMember', {name: displayName}) : t('greetGuest')}</span>
+              <span id="greet">
+                {member ? t('greetMember', {name: nick.nickname || !nick.explorer ? nick.name : t('explorer')}) : t('greetGuest')}
+              </span>
+              {member && nick.editing && (
+                <NicknameEdit
+                  initial={nick.nickname ? nick.name : ''}
+                  onSave={nick.save}
+                  onClose={() => nick.setEditing(false)}
+                  inputClass="nick-input"
+                  saveClass="btn sm"
+                  cancelClass="btn btn-ghost sm"
+                  errorClass="nick-err"
+                />
+              )}
+              {member && !nick.editing && nick.nickname && (
+                <button type="button" className="pill nick-edit" id="nickEdit" aria-label={t('editNickname')} title={t('editNickname')} onClick={() => nick.setEditing(true)}>
+                  ✎
+                </button>
+              )}
+              {member && !nick.editing && !nick.nickname && nick.explorer && (
+                <button type="button" className="pill nick-set" id="nickSet" onClick={() => nick.setEditing(true)}>
+                  {t('setNickname')}
+                </button>
+              )}
               {allSecrets && (
                 <span className="explorer-badge" id="explorerBadge">
                   {t('badge')}
@@ -501,7 +545,7 @@ export default function HubDashboard({model}: {model: HubModel}) {
             badges={sectionBadge}
             assignmentCount={model.assignmentCount}
             selected={selected}
-            onHover={setHovered}
+            onHover={setAmbient}
             onToggle={toggleSection}
             renderSecret={renderSecret}
           />
@@ -552,7 +596,7 @@ export default function HubDashboard({model}: {model: HubModel}) {
           {t('lanternOff')}
         </button>
       </div>
-      <div id="uvPopover" role="tooltip" hidden={openSecret === null}>
+      <div id="uvPopover" role="tooltip" className={openSecret !== null ? 'on' : undefined} hidden={openSecret === null}>
         {openSecret !== null && (
           <>
             <b>{secretList[openSecret]?.t}</b>

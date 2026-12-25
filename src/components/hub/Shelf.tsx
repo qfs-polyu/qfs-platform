@@ -51,11 +51,11 @@ export default function Shelf({
               onBlur={() => onHover(null)}
             >
               <i className="gold-rim" aria-hidden="true" />
-              <span className="no">{i + 1}</span>
+              <span className="no mono">{String(i + 1).padStart(2, '0')}</span>
               <h3>{card?.t}</h3>
               <p>{i === 4 ? t('shelf.4.d', {count: assignmentCount}) : card?.d}</p>
               {badges[key] && <span className="badge">{badges[key]}</span>}
-              {key === 'labs' && <span className="soon">{t('featured')}</span>}
+              {key === 'labs' && <span className="badge">{t('featured')}</span>}
             </Link>
             <button
               type="button"

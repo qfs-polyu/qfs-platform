@@ -244,7 +244,7 @@ export function createCave(root: HTMLElement, tape: number[]) {
 
 /* ---------- scene 04: the ink links between the six steps ---------- */
 const INK_DEFS =
-  '<defs><linearGradient id="inkGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="400"><stop offset="0" stop-color="#9C6D14"/><stop offset="0.5" stop-color="#C04A2B"/><stop offset="1" stop-color="#62468F"/></linearGradient></defs>' +
+  '<defs><linearGradient id="inkGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="400"><stop offset="0" stop-color="#9C6D14"/><stop offset="0.5" stop-color="#C04A2B"/><stop offset="1" stop-color="#62468F"/></linearGradient>' +
   '<marker id="loopArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse"><path id="loopArrowHead" d="M0 0 L10 5 L0 10 z" fill="rgba(32,29,26,0.36)"/></marker></defs>';
 
 /** Draws a link from each step to the next and the loop from the last step back to the third. */
@@ -346,6 +346,9 @@ export function createDesk(root: HTMLElement, hooks: DeskHooks) {
   const toys: Toy[] = [];
   let raf = 0;
   let last = 0;
+  // every listener of every toy is released together when the desk is disposed of
+  const ac = new AbortController();
+  const on = {signal: ac.signal};
 
   const step = (now: number) => {
     const dt = Math.min(0.032, (now - last) / 1000) || 0.016;
@@ -466,7 +469,7 @@ export function createDesk(root: HTMLElement, hooks: DeskHooks) {
       }
       el.classList.add('grab');
       wake();
-    });
+    }, on);
     el.addEventListener('pointermove', (e) => {
       if (!t.drag) return;
       const b = bounds(el);
@@ -477,7 +480,7 @@ export function createDesk(root: HTMLElement, hooks: DeskHooks) {
       while (hist.length > 2 && e.timeStamp - hist[0][2] > 90) hist.shift();
       [t.vx] = vel();
       t.draw();
-    });
+    }, on);
     const drop = () => {
       if (!t.drag) return;
       t.drag = false;
@@ -486,16 +489,16 @@ export function createDesk(root: HTMLElement, hooks: DeskHooks) {
       if (mode !== 'free') t.spring = true;
       wake();
     };
-    el.addEventListener('pointerup', drop);
-    el.addEventListener('pointercancel', drop);
-    el.addEventListener('click', t.act);
-    el.addEventListener('dblclick', t.home);
+    el.addEventListener('pointerup', drop, on);
+    el.addEventListener('pointercancel', drop, on);
+    el.addEventListener('click', t.act, on);
+    el.addEventListener('dblclick', t.home, on);
     el.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         t.act();
       }
-    });
+    }, on);
     t.draw();
     toys.push(t);
     return t;
@@ -507,6 +510,13 @@ export function createDesk(root: HTMLElement, hooks: DeskHooks) {
 
   return {
     /** Redraws every toy where it is, as after the language changed. */
-    measure: () => toys.forEach((t) => t.draw())
+    measure: () => toys.forEach((t) => t.draw()),
+    /** Stops the springs and lets go of every toy: nothing is left listening. */
+    dispose() {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      ac.abort();
+      toys.length = 0;
+    }
   };
 }

@@ -12,7 +12,10 @@ import {
   levelCircleClass,
 } from '@/components/progress/LevelStatus';
 import {TRACK_HINT_KEY, TRACK_NAME_KEY, type Track} from '@/lib/tracks';
+import {useNickname} from '@/lib/profile';
 import {useLearningProgress} from '@/components/progress/useLearningProgress';
+import NicknameEdit from '@/components/profile/NicknameEdit';
+import useSession from '@/components/useSession';
 
 const TRACKS: Track[] = ['trading', 'research', 'coding'];
 
@@ -22,6 +25,8 @@ export default function MePage() {
   const ta = useTranslations('auth');
   const locale = useLocale();
   const {state, signedIn, progress} = useLearningProgress();
+  const {session} = useSession();
+  const nick = useNickname(session?.user ?? null);
   const [email, setEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -141,6 +146,33 @@ export default function MePage() {
                 <p className="truncate font-medium text-navy" title={email}>
                   {email}
                 </p>
+                {/* Nickname: used in the hub's greeting and avatar */}
+                <div className="mt-4">
+                  <p className="text-xs text-navy/50">{t('nicknameTitle')}</p>
+                  {nick.editing ? (
+                    <NicknameEdit
+                      initial={nick.nickname ? nick.name : ''}
+                      onSave={nick.save}
+                      onClose={() => nick.setEditing(false)}
+                      inputClass="rounded-full border border-navy/20 px-3 py-1 text-sm text-navy focus:border-accent focus:outline-none"
+                      saveClass="rounded-full bg-accent px-3 py-1 text-sm font-medium text-white disabled:opacity-50"
+                      cancelClass="rounded-full border border-navy/20 px-3 py-1 text-sm text-navy/70"
+                      errorClass="text-xs text-red-700"
+                    />
+                  ) : (
+                    <div className="mt-1 flex flex-wrap items-center gap-3">
+                      <p className="font-medium text-navy">{nick.nickname ? nick.name : t('nicknameNone')}</p>
+                      <button
+                        type="button"
+                        onClick={() => nick.setEditing(true)}
+                        className="rounded-full border border-navy/20 px-3 py-1 text-sm text-navy/70 transition hover:border-navy/40 hover:text-navy"
+                      >
+                        {t('nicknameSet')}
+                      </button>
+                    </div>
+                  )}
+                  <p className="mt-1 text-xs text-navy/40">{t('nicknameDesc')}</p>
+                </div>
               </div>
               <button
                 onClick={signOut}

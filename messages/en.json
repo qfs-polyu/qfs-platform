@@ -221,7 +221,11 @@
     "signedInAs": "Signed in as",
     "notSignedIn": "Not signed in",
     "currentHint": "Start here",
-    "gateLabel": "Gate: "
+    "gateLabel": "Gate: ",
+    "nicknameTitle": "Nickname",
+    "nicknameDesc": "1–24 characters, saved on your account and used in the greeting and the avatar.",
+    "nicknameNone": "No nickname yet",
+    "nicknameSet": "Set a nickname"
   },
   "assessment": {
     "title": "Placement Assessment",
@@ -819,9 +823,9 @@
     "s6kick": "GET STARTED",
     "s6title": "Your first step",
     "s6routeLabel": "YOUR ROUTE",
-    "s6exit1": "Take the placement assessment (about 5 min, recommended)",
-    "s6exit2": "Start from L0",
-    "s6exit3": "Go to my hub",
+    "s6exit1": "Open my hub (recommended)",
+    "s6exit2": "Take the 5-minute placement assessment",
+    "s6exit3": "Straight to the first L0 lesson: market basics",
     "s6foot": "Sign in with your PolyU email to sync progress across devices."
   },
   "story": {
@@ -879,7 +883,7 @@
     ],
     "ores": [
       {
-        "n": "Red Ochre Quartz",
+        "n": "Ochre Quartz",
         "m": "The first ore you touch: reading candles and quotes"
       },
       {
@@ -895,11 +899,11 @@
         "m": "The real strategy that survives look-ahead bias and fees"
       },
       {
-        "n": "Malachite Geode",
+        "n": "Malachite",
         "m": "A deep factor cut from the noise by IC / ICIR tests"
       },
       {
-        "n": "Imperial Amethyst",
+        "n": "Star Amethyst",
         "m": "Top-tier research crystal, tempered by out-of-sample tests and contests"
       }
     ],
@@ -1011,6 +1015,17 @@
     "tapeReady": "Hover the card to start the 10-second clock · keys L / S",
     "tapeReadyTouch": "Make the call: up or down over the next five days?",
     "tapeFoot": "Tape-reading is for the short run; a system is for the long run — full simulated trading and the leaderboard arrive with M2",
-    "tapeSource": "Real daily closes · {range} · {n} bars"
+    "tapeSource": "Real daily closes · {range} · {n} bars",
+    "explorer": "Explorer",
+    "setNickname": "Set a nickname",
+    "editNickname": "Edit the nickname"
+  },
+  "profile": {
+    "label": "Nickname",
+    "ph": "1–24 characters",
+    "save": "Save",
+    "cancel": "Cancel",
+    "invalid": "Use 1–{max} characters",
+    "failed": "Not saved — please try again"
   }
 }
